@@ -436,9 +436,9 @@ class Builder:
         热度放在左边，因为它是默认排序依据。"""
         return ('<div class="sortbar" data-sortbar="%s" data-mode="heat" data-dir="desc">'
                 '<div class="seg">'
-                '<button class="seg-btn" data-set-mode="heat">%s</button>'
-                '<button class="seg-btn" data-set-mode="time">%s</button></div>'
-                '<button class="dir-btn" data-toggle-dir data-dir="desc">'
+                '<button class="seg-btn" type="button" data-set-mode="heat" aria-pressed="false">%s</button>'
+                '<button class="seg-btn" type="button" data-set-mode="time" aria-pressed="false">%s</button></div>'
+                '<button class="dir-btn" type="button" data-toggle-dir data-dir="desc">'
                 '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-down"></use></svg>'
                 '<span data-dir-label>%s</span></button></div>'
                 ) % (target, esc(self.t("sort.heat")), esc(self.t("sort.time")), esc(self.t("sort.desc")))
@@ -446,16 +446,17 @@ class Builder:
     def view_switch(self):
         """网格 / 时间轴切换。时间轴的年份分隔条由前端按当前顺序插入。"""
         return ('<div class="seg view-switch" data-view-switch>'
-                '<button class="seg-btn on" data-set-view="grid">%s</button>'
-                '<button class="seg-btn" data-set-view="timeline">%s</button></div>'
+                '<button class="seg-btn on" type="button" data-set-view="grid" aria-pressed="true">%s</button>'
+                '<button class="seg-btn" type="button" data-set-view="timeline" aria-pressed="false">%s</button></div>'
                 ) % (esc(self.t("view.grid")), esc(self.t("view.timeline")))
 
     def filter_row(self, name, options, label_key=None):
         """一行筛选按钮。name 同时决定卡片上的 data-f-<name> 属性名。"""
         chips = []
         for i, (val, label) in enumerate(options):
-            chips.append('<button class="chip-btn%s" data-value="%s">%s</button>'
-                         % (" on" if i == 0 else "", esc(val), esc(label)))
+            chips.append('<button class="chip-btn%s" type="button" data-value="%s" aria-pressed="%s">%s</button>'
+                         % (" on" if i == 0 else "", esc(val),
+                            "true" if i == 0 else "false", esc(label)))
         return ('<div class="filter-row" data-filter="%s"><span class="filter-label">%s</span>%s</div>'
                 % (esc(name), esc(self.t(label_key or ("filter.%s" % name))), "".join(chips)))
 
@@ -696,7 +697,8 @@ class Builder:
             "a11y_skip": esc(self.t("a11y.skip")), "a11y_menu": esc(self.t("a11y.menu")),
             "a11y_close": esc(self.t("a11y.close")),
             "mnav": "".join(mnav), "mlang": "".join(mlang_items), "draw_links": "".join(draw_links),
-            "body_class": "home-page" if page == "index" else "",
+            "player_shell": self.player_shell(),
+            "body_class": "home-page" if page == "index" else ("music-page" if page == "music" else ""),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
                                     separators=(",", ":")),
         }
@@ -1176,6 +1178,229 @@ class Builder:
                                             self.more_link("articles"))))
         return "\n".join(sec)
 
+    # ---------- 音乐页（Batch 4：两栏目录 + 底部 Dock + 全屏聆听室） ----------
+    def track_row(self, it, idx):
+        """音乐页列表行：编号 / 封面 / 标题 / 专辑 / 时长 / 外链；保留卡片全部播放载荷与筛选排序属性。"""
+        st = it.get("stats") or {}
+        ex = it.get("extra") or {}
+        heat = st.get("comments") or 0
+        bits = []
+        if heat:
+            bits.append("%s %s" % (fmt_num(heat), self.t("meta.comments")))
+        dd = fmt_date(it.get("publishedAt"))
+        if dd:
+            bits.append(dd)
+        meta = " · ".join(bits)
+        year = fmt_date(it.get("publishedAt"))[:4]
+        album = ex.get("album") or ""
+        dur = fmt_duration(it.get("durationSec"))
+        cover = it.get("cover")
+        img = ('<img src="%s%s" alt="" loading="lazy" decoding="async">'
+               % (self.prefix, esc(cover)) if cover else "")
+        song_id = str((it.get("embed") or {}).get("songId") or "")
+        embed = (it.get("embed") or {}).get("src", "")
+        qr = "assets/qr/" + self.qr_name(it)
+        qrm = qr_matrix_b64(it.get("url") or "")
+        plat = PLATFORM_LABEL.get(it["platform"], "")
+        label = self.t("player.openSourceAudio")
+        no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
+        dur_html = '<span class="track-dur num">%s</span>' % esc(dur) if dur else '<span class="track-dur"></span>'
+        album_html = '<span class="track-album card-sub">%s</span>' % esc(album) if album else '<span class="track-album card-sub"></span>'
+        return (
+            '<article class="track-row" data-play="1" data-kind="audio" tabindex="0" role="button" '
+            'data-ts="%d" data-heat="%d" data-qr="%s" data-qrm="%s" data-f-year="%s" data-f-album="%s" '
+            'data-song="%s" data-title="%s" data-meta="%s" data-embed="%s" data-source="%s" '
+            'data-source-label="%s" data-platform="%s">'
+            '<span class="track-no num" aria-hidden="true"><span class="track-idx">%s</span>'
+            '<span class="track-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>'
+            '<span class="card-cover track-cover">%s'
+            '<span class="track-play" aria-hidden="true">'
+            '<svg class="ic ic-fill" viewBox="0 0 24 24"><use href="#i-play"></use></svg></span></span>'
+            '<span class="track-body"><span class="track-title">%s</span>%s</span>'
+            '%s'
+            '<a class="track-ext" href="%s" target="_blank" rel="noopener noreferrer" '
+            'aria-label="%s：%s" title="%s">'
+            '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></a>'
+            '</article>'
+        ) % (to_epoch(it.get("publishedAt")), int(heat or 0), esc(qr), esc(qrm), esc(year), esc(album),
+             esc(song_id), esc(it["title"]), esc(meta), esc(embed), esc(it["url"]), esc(label), esc(plat),
+             no, img, esc(it["title"]), album_html, dur_html, esc(it["url"]), esc(label), esc(it["title"]),
+             esc(label))
+
+    def music_body(self):
+        """音乐页：左 sticky 大封面/当前曲目信息，右标题/统计/播放全部/筛选排序/列表行。"""
+        d = self.data()
+        songs = d["songs"]
+        n = len(songs)
+        total_sec = sum((s.get("durationSec") or 0) for s in songs)
+        albums = []
+        for s in songs:
+            a = (s.get("extra") or {}).get("album")
+            if a and a not in albums:
+                albums.append(a)
+        years = sorted({fmt_date(s.get("publishedAt"))[:4] for s in songs if fmt_date(s.get("publishedAt"))})
+        yr = ("%s — %s" % (years[0], years[-1])) if len(years) > 1 else (years[0] if years else "")
+        first = songs[0] if songs else None
+        fex = (first.get("extra") or {}) if first else {}
+        fcover = (first.get("cover") or "") if first else ""
+        fsub = " · ".join([x for x in [fex.get("album") or "",
+                                       PLATFORM_LABEL.get(first["platform"], "") if first else ""] if x])
+        now_cover = ('<img id="music-now-art" src="%s%s" alt="" decoding="async">'
+                     % (self.prefix, esc(fcover)) if fcover else '<img id="music-now-art" alt="" decoding="async">')
+        facts = []
+        facts.append('<span class="music-fact"><b class="num">%d</b><span>%s</span></span>'
+                     % (n, esc(self.t("unit.tracks"))))
+        facts.append('<span class="music-fact"><b class="num">%.1f</b><span>%s</span></span>'
+                     % (total_sec / 3600.0, esc(self.t("stats.hours"))))
+        if albums:
+            facts.append('<span class="music-fact"><b class="num">%d</b><span>%s</span></span>'
+                         % (len(albums), esc(self.t("filter.album"))))
+        rows = "".join(self.track_row(s, i) for i, s in enumerate(songs))
+        filters = (self.filter_row("year", self.year_options(songs))
+                   + self.filter_row("album", self.album_options(songs)))
+        view = ('<div class="seg view-switch" data-view-switch>'
+                '<button class="seg-btn on" type="button" data-set-view="grid" aria-pressed="true">%s</button>'
+                '<button class="seg-btn" type="button" data-set-view="timeline" aria-pressed="false">%s</button></div>'
+                % (esc(self.t("music.list")), esc(self.t("music.byYear"))))
+        return (
+            '<section class="section music-sec" id="music"><div class="wrap">'
+            '<a class="crumb music-crumb" href="%s">← %s</a>'
+            '<div class="music-layout">'
+            '<aside class="music-now rise" id="music-now" aria-label="%s">'
+            '<div class="music-now-artwrap"><span class="music-now-disc" aria-hidden="true"></span>'
+            '<button class="music-now-cover" id="music-now-open" type="button" aria-label="%s" title="%s">%s'
+            '<span class="music-now-play" aria-hidden="true">'
+            '<svg class="ic ic-fill" viewBox="0 0 24 24"><use href="#i-play"></use></svg></span></button></div>'
+            '<div class="music-now-info">'
+            '<span class="eyebrow">NOW PLAYING</span>'
+            '<h2 class="music-now-title" id="music-now-title">%s</h2>'
+            '<p class="music-now-sub" id="music-now-sub">%s</p>'
+            '<div class="music-now-status"><span class="music-now-dot" aria-hidden="true"></span>'
+            '<span id="music-now-state">%s</span></div>'
+            '<div class="music-now-bar" aria-hidden="true"><span id="music-now-fill"></span></div>'
+            '</div>'
+            '<div class="music-facts">%s</div>'
+            '</aside>'
+            '<div class="music-main">'
+            '<header class="music-head rise">'
+            '<div class="music-head-top"><span class="eyebrow">DISCOGRAPHY</span>'
+            '<span class="music-years num">%s</span></div>'
+            '<h1 class="music-title">%s</h1>'
+            '<p class="music-tagline">%s</p>'
+            '<div class="music-head-row">'
+            '<button class="music-playall" type="button" data-play-all>'
+            '<svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg>'
+            '<span>%s</span></button>'
+            '<span class="music-countline"><span id="music-count" class="num" data-count-for="songs" '
+            'data-total="%d">%d / %d</span><span>%s</span></span>'
+            '</div></header>'
+            '<div class="music-tools"><div class="music-filters">%s</div>'
+            '<div class="music-toolbar">%s%s</div></div>'
+            '<div class="track-list" data-sortable="songs" data-filterable="songs">%s</div>'
+            '<p class="filter-empty is-hidden" data-empty-for="songs">%s</p>'
+            '</div></div></div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(self.t("music.nowPlaying")),
+             esc(self.t("music.openRoom")), esc(self.t("music.openRoom")), now_cover,
+             esc(first["title"] if first else ""), esc(fsub), esc(self.t("music.idle")), "".join(facts),
+             esc(yr), esc(self.t("nav.music")), esc(self.t("section.music.sub")),
+             esc(self.t("music.playAll")), n, n, n, esc(self.t("unit.tracks")),
+             filters, view, self.sortbar("songs"), rows, esc(self.t("filter.none")))
+
+    def player_shell(self):
+        """底部 Dock 播放器 + 全屏聆听室的静态外壳（所有播放器/歌词钩子常驻 DOM，无需动态注入）。"""
+        def ic(name, cls="ic ic-fill"):
+            return '<svg class="%s" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-%s"></use></svg>' % (cls, name)
+        check = ('<span class="op-check"><svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true">'
+                 '<use href="#i-check"></use></svg></span>')
+        brand = esc(self.t("site.name"))
+        return (
+            '<!-- 底部 Dock 播放器：点击音频后从下方滑入；移动端两行紧凑；展开进入聆听室。 -->\n'
+            '<aside class="dock" id="dock" role="region" aria-label="%(player_label)s" aria-hidden="true">\n'
+            '  <div class="dock-problem" id="dk-problem" hidden></div>\n'
+            '  <div class="dock-in">\n'
+            '    <button class="dock-info" id="dk-open" type="button" aria-label="%(open_room)s" title="%(open_room)s">\n'
+            '      <span class="dock-art"><img id="dk-art" alt="" decoding="async"></span>\n'
+            '      <span class="dock-meta"><span class="dock-title" id="dk-title"></span>'
+            '<span class="dock-sub" id="dk-sub"></span></span>\n'
+            '      <span class="dock-up" aria-hidden="true">%(ic_up)s</span>\n'
+            '    </button>\n'
+            '    <div class="dock-ctl">\n'
+            '      <button class="op-btn dock-btn" id="dk-prev" type="button" aria-label="%(prev)s" title="%(prev)s">%(ic_prev)s</button>\n'
+            '      <button class="op-btn main dock-btn-main" id="dk-toggle" type="button" aria-label="%(play)s" title="%(play)s">%(ic_play)s</button>\n'
+            '      <button class="op-btn dock-btn" id="dk-next" type="button" aria-label="%(next)s" title="%(next)s">%(ic_next)s</button>\n'
+            '      <button class="op-btn dock-btn dock-close" id="dk-close" type="button" aria-label="%(close)s" title="%(close)s">%(ic_close)s</button>\n'
+            '    </div>\n'
+            '    <div class="dock-progress">\n'
+            '      <span class="dock-time num" id="dk-cur">0:00</span>\n'
+            '      <span class="op-seek dock-seek" id="dk-seek" role="slider" tabindex="0" aria-label="%(seek)s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
+            '<span class="op-track"><span class="op-fill" id="dk-fill"></span></span><span class="op-knob" id="dk-knob"></span></span>\n'
+            '      <span class="dock-time num" id="dk-dur">0:00</span>\n'
+            '    </div>\n'
+            '    <div class="dock-extras">\n'
+            '      <button class="op-tr-toggle dock-tr" id="dk-tr" type="button" aria-pressed="true" title="%(tr_hint)s"><span>%(tr)s</span>%(check)s</button>\n'
+            '      <button class="op-tr-toggle dock-tr" id="dk-tt" type="button" aria-pressed="true" title="%(tt_label)s"><span>%(tt)s</span>%(check)s</button>\n'
+            '      <span class="op-q dock-q" id="dk-q"></span>\n'
+            '    </div>\n'
+            '    <div class="dock-side">\n'
+            '      <button class="op-btn dock-btn" id="dk-vol" type="button" aria-label="%(mute)s" title="%(mute)s">%(ic_vol)s</button>\n'
+            '      <span class="op-seek op-vol dock-vol" id="dk-volbar" role="slider" tabindex="0" aria-label="%(volslider)s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="90">'
+            '<span class="op-track"><span class="op-fill" id="dk-volfill"></span></span><span class="op-knob" id="dk-volknob"></span></span>\n'
+            '    </div>\n'
+            '  </div>\n'
+            '</aside>\n\n'
+            '<!-- 全屏聆听室：模糊封面氛围 + 黑胶大封面 + 居中歌词 + 控制/译文/音质/分享。 -->\n'
+            '<div class="room" id="room" role="dialog" aria-modal="true" aria-label="%(room_label)s" aria-hidden="true">\n'
+            '  <div class="op-bubble op-room" id="op">\n'
+            '    <div class="op-bg" id="op-bg"></div><div class="op-scrim"></div>\n'
+            '    <div class="room-head">\n'
+            '      <span class="room-eyebrow"><span class="eyebrow">NOW PLAYING</span><span class="room-brand">%(brand)s</span></span>\n'
+            '      <button class="room-close" id="room-close" type="button" aria-label="%(close)s" title="%(close)s">%(ic_close)s</button>\n'
+            '    </div>\n'
+            '    <div class="room-body">\n'
+            '      <div class="room-left">\n'
+            '        <div class="room-art-wrap"><span class="room-disc" aria-hidden="true"></span>'
+            '<span class="op-art room-art"><img id="op-art" alt="" decoding="async"></span></div>\n'
+            '        <div class="room-meta"><h2 class="op-title" id="op-title"></h2><p class="op-sub" id="op-sub"></p></div>\n'
+            '        <div class="room-foot" id="room-foot"></div>\n'
+            '      </div>\n'
+            '      <div class="room-right">\n'
+            '        <div class="lyr-box" id="lyr-box"><div class="lyr-clip" id="lyr-clip"><div class="lyr-track" id="lyr-track"></div></div></div>\n'
+            '        <div class="room-extras">\n'
+            '          <button class="op-tr-toggle" id="op-tr" type="button" aria-pressed="true" title="%(tr_hint)s"><span>%(tr)s</span>%(check)s</button>\n'
+            '          <button class="op-tr-toggle" id="op-tt" type="button" aria-pressed="true" title="%(tt_label)s"><span>%(tt)s</span>%(check)s</button>\n'
+            '          <span class="op-q" id="op-q"></span>\n'
+            '        </div>\n'
+            '        <div class="room-progress">\n'
+            '          <span class="op-time num" id="op-cur">0:00</span>\n'
+            '          <span class="op-seek" id="op-seek" role="slider" tabindex="0" aria-label="%(seek)s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
+            '<span class="op-track"><span class="op-fill" id="op-fill"></span></span><span class="op-knob" id="op-knob"></span></span>\n'
+            '          <span class="op-time num" id="op-dur">0:00</span>\n'
+            '        </div>\n'
+            '        <div class="room-ctrls">\n'
+            '          <button class="op-btn" id="op-prev" type="button" aria-label="%(prev)s" title="%(prev)s">%(ic_prev)s</button>\n'
+            '          <button class="op-btn main" id="op-toggle" type="button" aria-label="%(play)s" title="%(play)s">%(ic_play)s</button>\n'
+            '          <button class="op-btn" id="op-next" type="button" aria-label="%(next)s" title="%(next)s">%(ic_next)s</button>\n'
+            '          <span class="room-vol"><button class="op-btn" id="op-vol" type="button" aria-label="%(mute)s" title="%(mute)s">%(ic_vol)s</button>'
+            '<span class="op-seek op-vol" id="op-volbar" role="slider" tabindex="0" aria-label="%(volslider)s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="90">'
+            '<span class="op-track"><span class="op-fill" id="op-volfill"></span></span><span class="op-knob" id="op-volknob"></span></span></span>\n'
+            '        </div>\n'
+            '      </div>\n'
+            '    </div>\n'
+            '  </div>\n'
+            '</div>'
+        ) % {
+            "player_label": esc(self.t("player.label")), "open_room": esc(self.t("music.openRoom")),
+            "prev": esc(self.t("player.prev")), "next": esc(self.t("player.next")),
+            "play": esc(self.t("bgm.play")), "seek": esc(self.t("player.seek")),
+            "tr": esc(self.t("player.translation")), "tr_hint": esc(self.t("player.trHint")),
+            "tt": esc(self.t("player.lyricTrans")), "tt_label": esc(self.t("player.lyricTrans")),
+            "mute": esc(self.t("player.mute")), "volslider": esc(self.t("player.volumeSlider")),
+            "close": esc(self.t("a11y.close")), "room_label": esc(self.t("music.room")),
+            "brand": brand, "check": check,
+            "ic_up": ic("chevron-up", "ic ic-line"), "ic_prev": ic("prev"), "ic_play": ic("play"),
+            "ic_next": ic("next"), "ic_vol": ic("volume"), "ic_close": ic("close", "ic ic-line"),
+        }
+
     def page_body(self, page):
         d = self.data()
         if page == "videos":
@@ -1188,15 +1413,7 @@ class Builder:
                                          + self.filter_row("coll", self.coll_options(d["videos"]),
                                                            label_key="filter.collection"))]
         if page == "music":
-            return [self.section("music",
-                                 [self.media_card(s, square=True, delay=min(i, 10) * 30,
-                                                  sub=(s.get("extra") or {}).get("album"))
-                                  for i, s in enumerate(d["songs"])],
-                                 cls="music", sub="%d %s" % (len(d["songs"]), self.t("unit.tracks")),
-                                 reveal=24, right=self.sortbar("songs"), sortable="songs",
-                                 filterable="songs",
-                                 filters=self.filter_row("year", self.year_options(d["songs"]))
-                                         + self.filter_row("album", self.album_options(d["songs"])))]
+            return [self.music_body()]
         if page == "projects":
             return [self.section("projects",
                                  [self.project_card(p, delay=min(i, 6) * 50) for i, p in enumerate(d["projects"])],
@@ -1447,7 +1664,8 @@ class Builder:
             else:
                 body = "".join(self.page_body(page))
                 title = "%s · %s" % (self.t("nav.%s" % page), self.t("site.name"))
-            body = self.page_head(page) + body
+            if page != "music":
+                body = self.page_head(page) + body
             p = os.path.join(self.out_dir(), page + ".html")
             with open(p, "w", encoding="utf-8") as f:
                 f.write(self.shell(page, title, body))
@@ -1582,6 +1800,7 @@ SHELL = """<!DOCTYPE html>
   </div>
 </div>
 
+<!-- 视频弹窗（音频不走这里：音频走底部 Dock 与全屏聆听室） -->
 <div class="modal-mask" id="modal">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head">
@@ -1593,19 +1812,7 @@ SHELL = """<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 右侧一级浮层：歌词窄高面板。与左下角的歌曲面板同级、同时出现，左右并排。
-     白底、深蓝字，可见行数由 --lyr-rows 决定（默认 9 行，当前行居中），右侧一个上下拉环。 -->
-<div class="lyr-mask" id="lyr-mask" aria-hidden="true">
-  <div class="lyr-box" id="lyr-box">
-    <div class="lyr-clip" id="lyr-clip">
-      <div class="lyr-track" id="lyr-track"></div>
-    </div>
-    <div class="lyr-grip" id="lyr-grip" role="slider" tabindex="0" aria-label="seek">
-      <span class="lyr-grip-rail"></span>
-      <span class="lyr-grip-knob" id="lyr-grip-knob"></span>
-    </div>
-  </div>
-</div>
+%(player_shell)s
 
 <div class="bgm-panel" id="bgm-panel" role="dialog" aria-modal="false" aria-label="BGM playlist">
   <div class="bgp-head">

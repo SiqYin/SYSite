@@ -83,18 +83,25 @@ def main():
                     pg.click("#ask-bgm-no")
                     pg.wait_for_timeout(300)
                 pg.locator('[data-play][data-kind="audio"]').first.click()
-                pg.wait_for_timeout(1500)
+                pg.wait_for_timeout(1800)
                 shot(pg, loc, "desktop", "music.player")
-                if pg.locator("#btn-share").count():
-                    pg.click("#btn-share")
-                    pg.wait_for_timeout(1800)
-                    shot(pg, loc, "desktop", "music.player-share")
-                    if pg.locator("#share-x").count():
-                        pg.click("#share-x")
-                        pg.wait_for_timeout(250)
-                if pg.locator(".modal-close").count():
-                    pg.locator(".modal-close").first.click()
-                    pg.wait_for_timeout(300)
+                # 打开全屏聆听室（Batch 4：Dock → 聆听室，不再使用旧左右双浮层）
+                if pg.locator("#dk-open").count():
+                    pg.click("#dk-open")
+                    pg.wait_for_timeout(900)
+                    shot(pg, loc, "desktop", "music.room")
+                    if pg.locator("#room-share").count():
+                        pg.click("#room-share")
+                        pg.wait_for_timeout(1800)
+                        shot(pg, loc, "desktop", "music.room-share")
+                        if pg.locator("#share-x").count():
+                            pg.click("#share-x")
+                            pg.wait_for_timeout(250)
+                    pg.keyboard.press("Escape")
+                    pg.wait_for_timeout(350)
+                if pg.locator("#dk-close").count():
+                    pg.click("#dk-close")
+                    pg.wait_for_timeout(350)
                 if pg.locator("#bgm-btn").count():
                     pg.click("#bgm-btn")
                     pg.wait_for_timeout(500)
@@ -129,8 +136,12 @@ def main():
                     pg.click("#ask-bgm-no")
                     pg.wait_for_timeout(300)
                 pg.locator('[data-play][data-kind="audio"]').first.click()
-                pg.wait_for_timeout(1500)
+                pg.wait_for_timeout(1800)
                 shot(pg, loc, "mobile", "music.player")
+                if pg.locator("#dk-open").count():
+                    pg.click("#dk-open")
+                    pg.wait_for_timeout(900)
+                    shot(pg, loc, "mobile", "music.room")
                 pg.goto(base + "videos.html", wait_until="networkidle", timeout=45000)
                 pg.wait_for_timeout(400)
                 if pg.locator("#ask-bgm.open").count():

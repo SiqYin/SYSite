@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Content 1998 字 / 461KB、Lyrics 1805 字 / 419KB、Ext 13 片约 7.0MB（覆盖 30422 码位；Batch 3 又补入首页新文案）；新 UI 文案（含「メニュー」等）已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 4 重建后 Content 2001 字 / 462KB、Lyrics 1804 字 / 419KB、Ext 13 片约 7.0MB（覆盖 30422 码位；已补入首页与音乐页/播放器新文案）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -78,7 +78,7 @@
 ## 6. 图标系统
 
 - 单一来源：`src/assets/img/icons.svg`（24×24，仅几何、不带填充/描边），由 `build_site.py` 的 `icon_sprite()` **内联注入每个页面 `<body>` 顶部**（`.icon-sprite` 隐藏）。
-- 现有 21 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share` + Batch 3 新增 `i-arrow-left`。
+- 现有 22 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share` + Batch 3 新增 `i-arrow-left` + Batch 4 新增 `i-chevron-up`（Dock 展开）。
 - 引用：`<svg class="ic ic-fill|ic-line [thin|ic-sm]" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-name"></use></svg>`。
   - `ic-fill`：实心图标（播放/暂停/音量/前后曲/播放 hover 提示），填充继承 `currentColor`，旧上下文 CSS（`.op-btn svg`、`.play-hint svg` 等）仍可覆盖；
   - `ic-line`：线稿（搜索/音乐/语言/箭头/勾选/外链/电源），默认描边 2，`thin` 为 1.8；
@@ -119,6 +119,7 @@ py -3 scripts/qa/states.py --out "D:\项目上下文归档\2026-12-28 雪萤小�
 py -3 scripts/qa/test_detect.py      # DETECT_SCRIPT 16 场景（需 node）
 py -3 scripts/qa/shell_audit.py --out "D:\...\截图\batchN\viewports"  # 四语×5 宽度 + 交互/触控/持久化审计
 py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩阵/Hero LCP/精选联动/Folio 全交互
+py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页矩阵/Dock/聆听室/歌词/筛选排序/失败降级/BGM 互斥/减动效
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
@@ -147,6 +148,20 @@ py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩�
 - **新增四语 i18n 键（7 × 4，共 186 键）**：`home.artAlt`、`home.choices`、`home.choicesSub`、`home.choice.ghDesc`、`home.folio`、`home.folio.prev`、`home.folio.next`。
 - **QA**：`scripts/qa/home_audit.py`（四语×320/390/768/1024/1440 Hero/溢出/LCP 96KB、精选展开/排序联动/筛选/更多 12→24、Folio 按钮/Tab/键盘/触摸/弹窗/自动/减动效）。
 
+## 9.3 音乐页与播放体系（Batch 4 固化）
+
+- **作用域**：`body.music-page`（`pages.css`），音乐页不再走通用 `page_head`，由 `music_body()` 自带头部与两栏。
+- **两栏布局**：`.music-layout` = `minmax(300px,360px) / 1fr`（最大宽 1280px）。左栏 `.music-now`（sticky `top: header-h + 22px`，≤1000px 变静态横排卡）：唱片衬底 + 86% 大封面按钮、`NOW PLAYING`、当前曲目标题/专辑/平台、状态点 + 进度细线、事实行（曲目数 / 小时 / 专辑数）。右栏 `.music-main`：`DISCOGRAPHY` + 年份跨期、大标题 `h1`、简介、`播放全部` 主按钮 + 动态计数 `n / 43 首歌曲`、工具条、列表行。
+- **筛选 / 排序 / 视图气泡化**：年份与专辑筛选各自**单行横向滚动**（隐藏滚动条，不再多行胶囊海）；目录/排序/视图（列表 / 按年）分段切换 + 所有 `.filter-row[data-filter]` 与 `.seg` 由 `app.js bindBubbleRows()` 插入 `.bubble-pill`，按 `.on` 按钮的 `offsetLeft/Top/Width/Height` 滑行（resize 与 fonts.ready 后重算）；原有 `bindFilters / bindSort / bindViewSwitch / applyView` 全部保留，`applyView` 追加更新 `[data-count-for]` 计数；排序方向与 `.year-mark` 时间轴样式沿用。
+- **列表行 `.track-row`**：编号 / 52px 封面 / 标题（最多两行）/ 专辑（`card-sub`）/ 时长 / 外链；保留全部 `[data-play]` 载荷、`data-song`、`data-f-year/album`、`data-heat/ts`、`.card-cover img` 与 `.card-sub` 钩子。当前曲目 `.is-current`：原站蓝左标 + 浅蓝底 + 编号切换为三柱均衡器（播放中 `.is-playing` 才跳动）；键盘 Enter/Space 走 [data-play] 委托（外链 Enter 正常开新页）。
+- **底部 Dock `#dock`**（`player.css`）：固定底部居中（`--z-dock 130`，移动端抬到底栏上方 64px+safe-area），从下方滑入/收起（480ms）。桌面单行：信息（`#dk-open`，封面+标题+副标+chevron-up）/ 播控（`#dk-prev/#dk-toggle/#dk-next` + 关闭 `#dk-close`）/ 进度（`#dk-cur/#dk-seek/#dk-dur`）/ 译文（`#dk-tr` 字音、`#dk-tt` 翻译歌词）/ 音质（`#dk-q`）/ 音量（`#dk-vol/#dk-volbar`）。≤1060px 两行；≤700px 两行紧凑（信息+播控+关闭 / 进度），次要控件收进聆听室；`body.has-dock` 预留底部空间。
+- **全屏聆听室 `#room`**（`--z-overlay 205`，打开锁 body 滚动并 `bringToFront`，同时隐藏 Dock）：深蓝玻璃（延续原站播放器 `#0b1f2e`）+ 封面模糊氛围（`#op-bg` + 渐变`.op-scrim`）；左栏黑胶（`room-disc` 播放时 26s 旋转，减动效停用）+ 88% 大封面 `#op-art` + 标题/副标 + `#room-foot`（原平台 / 分享 `#room-share` / 加入 BGM `#room-bgm-add`）；右栏居中歌词 `#lyr-box/#lyr-clip/#lyr-track`（**已替换旧左下歌曲浮层 + 右侧歌词浮层**）、`#op-tr/#op-tt/#op-q`、进度 `#op-seek`、播控 `#op-prev/#op-toggle/#op-next` + 音量 `#op-vol/#op-volbar`；`#room-close` 关闭聆听室（播放继续，Dock 回来），Esc 同样关闭并回焦。
+- **播放器状态机（`app.js`）**：单个 `[data-play]` 委托；音频不再进 `#modal`，由 `startStation()` 接管：`ensureAudio()` 常驻一个 `<audio>` → `previewStationItem()` 立即回显标题/封面 → 首次 `loadAudioData()` → `load()` 完整装载歌词/候选源/音质 → `play()`；视频仍走 `openModal/renderVideoOrEmbed/closeModal`（`#modal` 仅视频）。`srcCandidates` 解析直链中的 UTC 签发时间 `signedFresh()`：仅新鲜直链优先，过期直链排到稳定入口之后，避免先撞一串 403 才出声。失败态 `showPlayerProblem()` 同时在聆听室（`.op-fallback-note`）与 Dock（`#dk-problem`）显示原因 + 重试 + 官方播放器；官方 iframe 仅用户主动点时追加在聆听室（`#op .op-embed`）。
+- **歌词/译文/音质/本地存储**：`parseLrc` 三格式、`mergeTrans`、`splitInlineTranslation` 原样保留；同步行按 `--lyr-line/--lyr-mid` 轮转并在打开聆听室/resize 后重算居中；点行跳转；无时间戳整段显示不跳转。`sys-lyrics-tr`（字音）与 `sys-lyrics-tt`（翻译歌词）保持原键；音质档位 `lossless/320/192/128` 双端同步（`fillQualityBars/paintQ/setQuality`）。
+- **层级 / 互斥 / 可达性**：`bringToFront SEL` 更新为 `#dock,#room,.op-bubble,#lang-menu,#lang-btn,.lang-btn,#bgm-panel,#modal,#share-modal`；音频起播 `pauseBgmForStation()`，`stopStation()` 关闭 Dock（或打开视频弹窗）时恢复 BGM；`bgmPlayAt` 在 Dock 打开时让位；`tryAutoStart` 的解锁手势排除 `#dock/#room`。所有按钮补 `aria-label/title`；进度与音量 `role=slider tabindex=0 aria-valuenow` 支持 ←→↑↓/Home/End（±5%）；聆听室 Tab 焦点循环、Esc 关闭、焦点归还；Dock/聆听室过渡与黑胶旋转在 `prefers-reduced-motion` 下停用。
+- **新增四语 i18n 键（18 × 4，共 204 键）**：`music.nowPlaying / playAll / openRoom / room / list / byYear / idle / playing / paused`、`player.label / prev / next / close / volume / mute / unmute / seek / volumeSlider`。
+- **QA**：新增 `scripts/qa/music_audit.py`（四语×5 宽度矩阵、筛选/计数/气泡滑行/排序/按年视图、Dock 播控/音量/译文/键盘进度、歌词跟随/点击跳转、音质同步、分享层级、加入 BGM、焦点循环/Esc/停止复位、移动端两行 Dock+关闭可见+聆听室、横屏、失败降级、BGM 互斥、减动效）。`home_audit` Folio 在音频幻灯片上改验 Dock；`states.py` 更新为 Dock + 聆听室流程。
+
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
@@ -155,6 +170,7 @@ py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩�
 | Batch 2 | ✅ | 全局外壳：纸底主题、顶栏/wordmark/导航底线、语言滑行气泡、BGM 底部气泡、移动底栏/抽屉、页脚三列、分享本站、skip-link/toast、HEAD 扩充、字体 v1.530 |
 | Batch 3 | ✅ | 首页重做：自设透明立绘 Hero、数字带、目录三行、编辑式精选（吴语区分）、Folio 轮播、章节化区块、文集/项目目录行、首图优先级与懒加载 |
 | 配色修订 | ✅ | 同日按用户反馈全面回归原站/吴语两站蓝白配色：冷白底 `#f4f9fd`、原站蓝 `#2980b9/#1d6fa5/#1a5276`、萤火青少量；移除暖黄纸底与朱红（含 hero 线稿改深蓝 alpha）。详见 `工作记录/2026-12-28-配色修订-回归原站蓝白.md` |
-| Batch 4+ | 待办 | 音乐·播放器/视频/文集项目页/统计关于/搜索弹层/工程拆分/审计 |
+| Batch 4 | ✅ | 音乐页两栏目录（sticky 当前曲目 / 标题统计播放全部列表）、筛选排序气泡化与单行滚动；底部 Dock 播放器 + 全屏聆听室替换旧左右双浮层；歌词三格式/译文/音质/分享/加入 BGM/失败降级/键盘焦点/减动效；`music_audit.py` 37 项 0 问题 |
+| Batch 5+ | 待办 | 视频/文集项目页/统计关于/搜索弹层/工程拆分/审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

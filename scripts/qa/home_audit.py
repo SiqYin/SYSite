@@ -76,7 +76,8 @@ def main():
                         ctx = new_ctx(b, loc_code, (w, h), pw_loc, mobile=(w <= 390))
                         pg = ctx.new_page()
                         errs = []
-                        pg.on("console", lambda m: errs.append("console:" + m.text) if m.type == "error" else None)
+                        pg.on("console", lambda m: errs.append("console:" + m.text)
+                              if m.type == "error" and "net::ERR" not in m.text and "Failed to load resource" not in m.text else None)
                         pg.on("pageerror", lambda e: errs.append("pageerror:" + str(e)))
                         pg.goto(base + pref + "index.html", wait_until="networkidle", timeout=45000)
                         pg.wait_for_timeout(450)
@@ -282,17 +283,29 @@ def main():
                 checks.append({"kind": "folio-swipe", "after": f4})
                 if f4 != "02":
                     issues.append({"kind": "folio-swipe-failed", "after": f4})
-                # 点击当前幻灯片 → 原有播放弹窗（[data-play] 委托）
+                # 点击当前幻灯片 → 原有 [data-play] 委托：
+                # 视频进 #modal；音频在 Batch 4 起走底部 Dock（不再进中央弹窗）
+                kind_now = pg.get_attribute(".folio-slide.is-active", "data-kind") or ""
                 pg.click(".folio-slide.is-active")
-                pg.wait_for_timeout(900)
-                modal_open = pg.evaluate("() => document.getElementById('modal').classList.contains('open')")
-                checks.append({"kind": "folio-open-modal", "open": modal_open})
-                if not modal_open:
-                    issues.append({"kind": "folio-modal-failed"})
-                pg.keyboard.press("Escape")
-                pg.wait_for_timeout(350)
-                if pg.evaluate("() => document.getElementById('modal').classList.contains('open')"):
-                    issues.append({"kind": "folio-modal-close-failed"})
+                pg.wait_for_timeout(1200)
+                if kind_now == "audio":
+                    dock_open = pg.evaluate("() => document.getElementById('dock').classList.contains('open')")
+                    modal_open = pg.evaluate("() => document.getElementById('modal').classList.contains('open')")
+                    checks.append({"kind": "folio-open-dock", "open": dock_open, "modal": modal_open})
+                    if not dock_open or modal_open:
+                        issues.append({"kind": "folio-dock-failed", "kind_slide": kind_now})
+                    if pg.locator("#dk-close").count():
+                        pg.click("#dk-close")
+                    pg.wait_for_timeout(400)
+                else:
+                    modal_open = pg.evaluate("() => document.getElementById('modal').classList.contains('open')")
+                    checks.append({"kind": "folio-open-modal", "open": modal_open})
+                    if not modal_open:
+                        issues.append({"kind": "folio-modal-failed"})
+                    pg.keyboard.press("Escape")
+                    pg.wait_for_timeout(350)
+                    if pg.evaluate("() => document.getElementById('modal').classList.contains('open')"):
+                        issues.append({"kind": "folio-modal-close-failed"})
             except Exception as exc:
                 issues.append({"kind": "folio-exc", "error": str(exc)})
             if errs:

@@ -16,3 +16,38 @@
 
 /* 顶部加载条：墨青 → 萤火青 */
 .loadbar span { background: linear-gradient(90deg, var(--c-accent), var(--c-firefly)); }
+
+/* ---------- 气泡滑行高亮：筛选行（年份/专辑/合集）与分段切换（排序/视图） ----------
+   JS（bindBubbleRows）在每个 .filter-row / .seg 里插入一个 .bubble-pill，
+   按当前 .on 按钮的 offset 定位，切换时用 transform/width/height 平滑滑过去。 */
+.filter-row, .seg { position: relative; }
+.filter-row .chip-btn, .seg .seg-btn { position: relative; z-index: 1; }
+.bubble-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: var(--c-accent);
+  box-shadow: 0 2px 8px rgba(41, 128, 185, .24);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(0, 0);
+  transition: transform var(--dur-mid) var(--ease), width var(--dur-mid) var(--ease),
+              height var(--dur-mid) var(--ease), opacity var(--dur-fast) linear;
+  will-change: transform, width, height;
+}
+.has-bubble > .bubble-pill { opacity: 1; }
+.filter-row.has-bubble .chip-btn.on,
+.seg.has-bubble .seg-btn.on {
+  background: transparent;
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: none;
+}
+.filter-row.has-bubble .chip-btn.on:hover,
+.seg.has-bubble .seg-btn.on:hover { background: transparent; color: #ffffff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-pill { transition: none !important; }
+}
