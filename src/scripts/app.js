@@ -79,7 +79,7 @@
     if (p.source) {
       foot += '<a class="pill-link primary" href="' + p.source + '" target="_blank" rel="noopener noreferrer">' +
               (p.sourceLabel || t("player.openSource")) +
-              ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>';
+              ' <svg class="ic ic-line ic-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></a>';
     }
     if (p.platform) foot += '<span class="mnote">' + p.platform + "</span>";
     mFoot.innerHTML = foot;
@@ -323,15 +323,8 @@
   }
 
   function icon(name) {
-    var p = {
-      play: '<path d="M8 5v14l11-7z"/>',
-      pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',
-      prev: '<path d="M6 6h2v12H6zM20 6v12l-9-6z"/>',
-      next: '<path d="M16 6h2v12h-2zM4 6l9 6-9 6z"/>',
-      volume: '<path d="M4 9h3l4-4v14l-4-4H4zM15 8.5a5 5 0 0 1 0 7v-2a3 3 0 0 0 0-3z"/>',
-      mute: '<path d="M4 9h3l4-4v14l-4-4H4zM16 9l4 6M20 9l-4 6"/>'
-    };
-    return '<svg viewBox="0 0 24 24">' + (p[name] || "") + "</svg>";
+    // 统一引用页面顶部内联的 icons.svg sprite（build_site.py 的 icon_sprite()），几何与旧版一致
+    return '<svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + (name || "") + '"></use></svg>';
   }
 
   /* 同一时刻只允许一路音频：站内播放器要出声前，先把 BGM 压下去。
@@ -369,11 +362,11 @@
       '      <div class="op-extras">' +
       '        <button class="op-tr-toggle" id="op-tr" type="button" aria-pressed="true">' +
       "          <span>" + esc(t("player.translation")) + "</span>" +
-      '          <span class="op-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>' +
+      '          <span class="op-check"><svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"></use></svg></span>' +
       "        </button>" +
       '        <button class="op-tr-toggle" id="op-tt" type="button" aria-pressed="true">' +
       "          <span>" + esc(t("player.lyricTrans")) + "</span>" +
-      '          <span class="op-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>' +
+      '          <span class="op-check"><svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"></use></svg></span>' +
       "        </button>" +
       '        <span class="op-q" id="op-q"></span>' +
       "      </div>" +
@@ -766,7 +759,7 @@
     if (item.source) {
       s += '<a class="pill-link primary" href="' + attr(item.source) + '" target="_blank" rel="noopener noreferrer">' +
            (item.label || t("player.openSource")) +
-           ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>';
+           ' <svg class="ic ic-line ic-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></a>';
     }
     if (item.platform) s += '<span class="mnote">' + esc(item.platform) + "</span>";
     // 分享：生成带二维码的分享小卡（观看/收听按钮右侧）

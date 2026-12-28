@@ -1,0 +1,158 @@
+/* ==========================================================================
+   tokens.css — 雪萤小驿设计系统令牌（墨纸 · 流泡）
+   来源与规范见 docs/DESIGN_SYSTEM.md。
+   说明：新令牌统一以 --c- / --font- / --step- / --space- / --radius- / --z- 开头；
+   下方「旧版兼容令牌」供迁移期间 legacy.css 使用，Batch 3–8 随页面迁移逐步废弃。
+   ========================================================================== */
+
+:root {
+  /* ---------- 色彩：纸 ---------- */
+  --c-paper:        #f8f6ef;
+  --c-paper-2:      #fbfaf5;
+  --c-paper-3:      #efede3;
+  --c-paper-deep:   #e6e2d5;
+
+  /* ---------- 色彩：墨青 ---------- */
+  --c-ink:          #132f39;
+  --c-ink-2:        #164c58;
+  --c-ink-3:        #526568;
+  --c-ink-soft:     #6d7f82;
+  --c-ink-faint:    #97a5a4;
+
+  /* ---------- 色彩：点缀 ---------- */
+  --c-vermilion:    #ae392b;
+  --c-vermilion-2:  #c44d3c;
+  --c-firefly:      #2e9d92;
+  --c-firefly-soft: #a8ddd6;
+  --c-gold:         #b08a4a;
+
+  /* ---------- 细线与面 ---------- */
+  --c-line:         rgba(21, 60, 67, .17);
+  --c-line-soft:    rgba(21, 60, 67, .09);
+  --c-line-strong:  rgba(21, 60, 67, .30);
+  --c-surface:      #ffffff;
+  --c-surface-2:    #fdfcf8;
+  --c-surface-3:    #f2efe6;
+  --c-ink-wash:     rgba(19, 47, 57, .05);
+
+  /* ---------- 字体 ---------- */
+  /* CJK 仍由霞鹜文楷三层（Content → Lyrics → Ext）逐字回退，见 fonts.css */
+  --font-cjk: "LXGW WenKai Content", "LXGW WenKai Lyrics", "LXGW WenKai Ext",
+              "Noto Sans SC", system-ui, -apple-system, "Segoe UI",
+              "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Cormorant Garamond", "LXGW WenKai Content", "LXGW WenKai Lyrics",
+                "LXGW WenKai Ext", Georgia, "Times New Roman", serif;
+  --font-sans:  "Manrope", "LXGW WenKai Content", "LXGW WenKai Lyrics",
+                "LXGW WenKai Ext", system-ui, -apple-system, "Segoe UI",
+                "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-num:   "Manrope", "Cormorant Garamond", Georgia, serif;
+  --font-mono:  ui-monospace, "SFMono-Regular", "Cascadia Code", Consolas, monospace;
+
+  /* ---------- 字号（clamp 流式） ---------- */
+  --step--2: clamp(.72rem, .70rem + .10vw, .78rem);
+  --step--1: clamp(.82rem, .79rem + .13vw, .90rem);
+  --step-0:  clamp(.94rem, .90rem + .16vw, 1.00rem);
+  --step-1:  clamp(1.06rem, 1.00rem + .25vw, 1.20rem);
+  --step-2:  clamp(1.25rem, 1.14rem + .45vw, 1.50rem);
+  --step-3:  clamp(1.50rem, 1.32rem + .78vw, 1.95rem);
+  --step-4:  clamp(1.85rem, 1.55rem + 1.30vw, 2.60rem);
+  --step-5:  clamp(2.25rem, 1.75rem + 2.15vw, 3.40rem);
+  --step-6:  clamp(2.70rem, 1.95rem + 3.30vw, 4.40rem);
+
+  /* ---------- 间距与版心 ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 22px;
+  --space-6: 30px;
+  --space-7: 44px;
+  --space-8: 64px;
+  --space-9: 92px;
+  --edge: clamp(20px, 5.5vw, 150px);
+  --maxw-wide: 1660px;
+  --maxw-text: 760px;
+  --topbar-h: 64px;
+
+  /* ---------- 圆角（内容小圆角、控件胶囊、弹窗大圆角） ---------- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  /* ---------- 阴影 ---------- */
+  --shadow-paper: 0 1px 0 rgba(19, 47, 57, .04), 0 10px 30px rgba(19, 47, 57, .06);
+  --shadow-card:  0 2px 12px rgba(19, 47, 57, .06), 0 18px 44px rgba(19, 47, 57, .08);
+  --shadow-pop:   0 24px 70px rgba(19, 47, 57, .24);
+  --shadow-hairline: inset 0 0 0 1px var(--c-line);
+
+  /* ---------- 层级 ---------- */
+  --z-base: 0;
+  --z-header: 60;
+  --z-dock: 120;
+  --z-panel: 190;
+  --z-overlay: 250;
+  --z-toast: 400;
+
+  /* ---------- 动效 ---------- */
+  --dur-fast: 180ms;
+  --dur-mid: 300ms;
+  --dur-slow: 480ms;
+  --ease: cubic-bezier(.2, .8, .25, 1);
+  --ease-soft: cubic-bezier(.25, .46, .45, .94);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --t-fast: var(--dur-fast) var(--ease);
+  --t-mid: var(--dur-mid) var(--ease);
+  --t-slow: var(--dur-slow) var(--ease);
+
+  /* ---------- 旧版兼容令牌（迁移期保留，色彩语义与旧版一致；Batch 3+ 逐步替换） ---------- */
+
+  /* 蓝色阶 */
+  --blue-900: #0f2f47;
+  --blue-800: #1a5276;
+  --blue-700: #1d6fa5;
+  --blue-600: #2980b9;
+  --blue-500: #3f97cf;
+  --blue-400: #6fb2dc;
+  --blue-300: #a3c1d9;
+  --blue-200: #c8dae8;
+  --blue-100: #e3eef8;
+  --blue-50:  #f2f8fd;
+
+  /* 文本 */
+  --ink:      #1a2a3a;
+  --ink-soft: #3d5871;
+  --muted:    #5b7f9e;
+  --faint:    #7a99b5;
+
+  /* 面 */
+  --surface:  #ffffff;
+  --surface-2:#f8fbfe;
+  --bg:       #f4f9fd;
+  --line:     #dce8f3;
+  --line-soft:#eaf2f9;
+
+  --accent:   #3fb6a8;   /* 萤火的一点青绿，仅做点缀 */
+  --danger:   #c0392b;
+
+  /* 形状与动效 */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 2px 10px rgba(26, 82, 118, .06);
+  --shadow-2: 0 8px 26px rgba(26, 82, 118, .10);
+  --shadow-3: 0 18px 50px rgba(15, 47, 71, .18);
+
+
+  /* 逐字回退：Content（首屏用字）→ Lyrics（歌词/检索用字）→ Ext（其余全部汉字）
+     三层都带霞鹜文楷字形，浏览器只下载「真的渲染到了」的那一层。 */
+  --font: "LXGW WenKai Content", "LXGW WenKai Lyrics", "LXGW WenKai Ext",
+          "Noto Sans SC", system-ui, -apple-system, "Segoe UI",
+          "PingFang SC", "Microsoft YaHei", sans-serif;
+  --maxw: 1180px;
+}

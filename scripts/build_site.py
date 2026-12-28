@@ -324,7 +324,7 @@ class Builder:
             'data-source-label="%s" data-platform="%s">'
             '<div class="card-cover%s">%s%s%s'
             '<span class="play-hint"><span class="ring">'
-            '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span></div>'
+            '<svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg></span></span></div>'
             '<div class="card-body"><h3 class="card-title">%s</h3>%s'
             '<div class="card-meta"><span>%s</span></div></div></article>'
         ) % (cls, delay, kind, to_epoch(it.get("publishedAt")), int(heat or 0), esc(qr), esc(qrm), f_attrs,
@@ -439,8 +439,7 @@ class Builder:
                 '<button class="seg-btn" data-set-mode="heat">%s</button>'
                 '<button class="seg-btn" data-set-mode="time">%s</button></div>'
                 '<button class="dir-btn" data-toggle-dir data-dir="desc">'
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-                'stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>'
+                '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-down"></use></svg>'
                 '<span data-dir-label>%s</span></button></div>'
                 ) % (target, esc(self.t("sort.heat")), esc(self.t("sort.time")), esc(self.t("sort.desc")))
 
@@ -492,16 +491,14 @@ class Builder:
             return ""
         return ('<div class="more-row"><button class="pill-link ghost" data-more-btn="%d">'
                 '<span data-more-label>%s</span>'
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-                'stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'
+                '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"></use></svg>'
                 "</button></div>") % (show, esc(self.t("more.expand")))
 
     def more_link(self, page):
         """跳转到该内容的独立页面。文案带上下文的宾语，避免和上面的展开按钮混淆。"""
         return ('<div class="more-row more-goto">'
                 '<a class="pill-link primary arrow" href="%s">%s'
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-                'stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+                '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"></use></svg>'
                 "</a></div>") % (self.url(page), esc(self.t("more.all.%s" % page)))
 
     def section(self, key, cards, cls="", sub="", reveal=0, right="", sortable="",
@@ -597,7 +594,16 @@ class Builder:
         # 构建标识：前端会把它挂到 <html data-build> 并打进 console，便于确认浏览器跑的是哪一版
         build_id = time.strftime("%m%d-%H%M") + "-" + asset_v
 
+        # 首屏字体 preload：只预载 Content 层（Lyrics/Ext 仍由 unicode-range 按需下载）
+        font_preload = ""
+        _cf = os.path.join(SRC, "assets", "fonts", "lxgw-wenkai-content.woff2")
+        if os.path.exists(_cf):
+            _fv = _h.sha256(open(_cf, "rb").read()).hexdigest()[:10]
+            font_preload = ('<link rel="preload" href="%sassets/fonts/lxgw-wenkai-content.woff2?v=%s" '
+                            'as="font" type="font/woff2" crossorigin>') % (self.prefix, _fv)
+
         return SHELL % {
+            "font_preload": font_preload, "icon_sprite": icon_sprite(),
             "lang": esc(self.locale), "prefix": self.prefix, "title": esc(title),
             "asset_v": asset_v, "build_id": build_id,
             "desc": esc(self.t("site.desc")), "brand": esc(self.t("site.name")),
@@ -711,8 +717,7 @@ class Builder:
                     '<div class="more-row more-pull"><button class="pill-link ghost" type="button" '
                     'data-pull-btn data-pull-text="%s">'
                     '<span data-pull-label>%s</span>'
-                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-                    'stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'
+                    '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"></use></svg>'
                     '</button></div>'
                     % (attr, max_h, max_h, "".join(minis), pull_txt, pull_txt))
         else:
@@ -1230,10 +1235,12 @@ SHELL = """<!DOCTYPE html>
 <link rel="canonical" href="%(canonical)s">
 %(alt_links)s
 <link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Ccircle cx='16' cy='16' r='13' fill='%%232980b9'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%233fb6a8'/%%3E%%3C/svg%%3E">
+%(font_preload)s
 <link rel="stylesheet" href="%(prefix)sassets/css/main.css?v=%(asset_v)s">
 %(head_extra)s
 </head>
 <body>
+%(icon_sprite)s
 <div class="loadbar" id="loadbar"><span></span></div>
 
 <header class="topbar">
@@ -1241,22 +1248,14 @@ SHELL = """<!DOCTYPE html>
     <a class="brand" href="%(home)s"><span class="brand-dot"></span>%(brand)s</a>
     <nav class="nav">%(nav)s</nav>
     <a class="icon-btn" href="%(search_url)s" aria-label="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
-      </svg>
+      <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
     </a>
     <button class="icon-btn bgm-btn" id="bgm-btn" type="button" title="BGM">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 18V5l12-2v13"/>
-        <circle cx="6" cy="18" r="3"/>
-        <circle cx="18" cy="16" r="3"/>
-      </svg>
+      <svg class="ic ic-line thin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-music"></use></svg>
     </button>
     <div class="lang">
       <button class="lang-btn" id="lang-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>
-        </svg>
+        <svg class="ic ic-line thin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"></use></svg>
         <span>%(lang_btn)s</span>
       </button>
       <div class="lang-menu" id="lang-menu">%(lang_menu)s</div>
@@ -1315,11 +1314,11 @@ SHELL = """<!DOCTYPE html>
       <span class="op-knob" id="bgm-knob"></span>
     </span>
     <div class="bgp-btns">
-      <button class="op-btn" id="bgm-prev" type="button" aria-label="prev"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6v12l-9-6z"/></svg></button>
-      <button class="op-btn main" id="bgm-toggle" type="button" aria-label="play">&#9654;</button>
-      <button class="op-btn" id="bgm-next" type="button" aria-label="next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6l9 6-9 6z"/></svg></button>
+      <button class="op-btn" id="bgm-prev" type="button" aria-label="prev"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+      <button class="op-btn main" id="bgm-toggle" type="button" aria-label="play"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg></button>
+      <button class="op-btn" id="bgm-next" type="button" aria-label="next"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"></use></svg></button>
       <button class="op-btn wide" id="bgm-mode" type="button" title="mode"></button>
-      <button class="op-btn" id="bgm-off" type="button" title="on/off">&#9211;</button>
+      <button class="op-btn" id="bgm-off" type="button" title="on/off"><svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"></use></svg></button>
     </div>
   </div>
 </div>
@@ -1362,6 +1361,37 @@ SHELL = """<!DOCTYPE html>
 
 # 首访语言自动判断。做成内联脚本放在 <head>，在渲染前就决策，避免先闪一下中文再跳走。
 # 优先级：用户手选过 > 浏览器语言（中文/日文可立即判定，零网络请求） > IP 归属地 > 英文兜底。
+# 设计系统样式模块（按顺序拼接为 dist/assets/css/main.css；fonts.css 由 main() 前置注入）
+STYLE_MODULES = ("tokens.css", "base.css", "legacy.css", "layout.css", "components.css",
+                 "pages.css", "overlays.css", "player.css", "motion.css", "responsive.css")
+
+
+def merge_styles():
+    """把 src/styles/*.css 按 STYLE_MODULES 顺序合并为 dist/assets/css/main.css。"""
+    out = []
+    for mod in STYLE_MODULES:
+        fp = os.path.join(SRC, "styles", mod)
+        if os.path.exists(fp):
+            txt = open(fp, "r", encoding="utf-8").read().rstrip()
+            out.append("/* ==================== %s ==================== */\n%s" % (mod, txt))
+    return "\n\n".join(out) + "\n"
+
+
+def icon_sprite():
+    """读取统一图标 sprite（src/assets/img/icons.svg），内联注入每个页面 body 顶部。"""
+    fp = os.path.join(SRC, "assets", "img", "icons.svg")
+    try:
+        raw = open(fp, "r", encoding="utf-8").read()
+    except OSError:
+        return ""
+    i = raw.find("<symbol")
+    j = raw.rfind("</svg>")
+    if i < 0 or j < 0:
+        return ""
+    return ('<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
+            + raw[i:j] + "</svg>")
+
+
 DETECT_SCRIPT = """<script>(function(){
 var REGIONS=%(regions)s, GEOIP=%(geoip)s, DEFAULT=%(default)s;
 var SUB={"zh-CN":"","zh-TW":"zh-TW/","en":"en/","ja":"ja/"};
@@ -1496,14 +1526,18 @@ def main():
         s = os.path.join(SRC, src_sub)
         if os.path.isdir(s):
             shutil.copytree(s, os.path.join(DIST, "assets", dist_sub), dirs_exist_ok=True)
-    for sub in ("covers", "avatars", "fonts", "img", "og"):
+    for sub in ("covers", "avatars", "fonts", "img", "og", "hero"):
         s = os.path.join(SRC, "assets", sub)
         if os.path.isdir(s):
             shutil.copytree(s, os.path.join(DIST, "assets", sub), dirs_exist_ok=True)
 
-    # 字体声明（Content / Lyrics / Ext 三层，由 build_font.py 生成）内联进 main.css：
-    # 单独开一个 <link> 就多一次请求，内联进同一份 CSS 更省。
+    # 样式模块合并：src/styles/{tokens,base,legacy,layout,components,pages,overlays,player,motion,responsive}.css
     css_path = os.path.join(DIST, "assets", "css", "main.css")
+    os.makedirs(os.path.dirname(css_path), exist_ok=True)
+    with open(css_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(merge_styles())
+    # 字体声明（Content / Lyrics / Ext 三层 + 拉丁 Cormorant/Manrope）内联进 main.css：
+    # 单独开一个 <link> 就多一次请求，内联进同一份 CSS 更省。
     css = open(css_path, "r", encoding="utf-8").read()
     fonts_css_path = os.path.join(SRC, "styles", "fonts.css")
     if os.path.exists(fonts_css_path):

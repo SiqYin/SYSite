@@ -1,0 +1,125 @@
+# 雪萤小驿 · 设计系统（墨纸 · 流泡）
+
+> 版本：Batch 1 建立（2026-12-28）。后续所有页面/组件重构以本文与 `tokens.css` 为准。
+> 风格来源：友站 `richard-of-reverie.uk` 的纸墨编辑气质 + 本号 `wugniu_zyinzozin` / `wugniu_yundu` 的气泡滑行、多语言等高与霞鹜文楷全覆盖经验；不复制参考站插画、文案或版式细节。
+
+## 1. 气质与原则
+
+- **墨纸**：暖纸底 `#f8f6ef`、墨青文字 `#132f39`、深青 `#164c58`、朱红印 `#ae392b`、萤火青点缀 `#2e9d92`；细线 `rgba(21,60,67,.17)` 做编辑式分隔，不用大色块/浮夸渐变。
+- **编辑排版**：大衬线标题 + 编号（01/02…）/ 日期 / 竖印小标签 / 细线；拉丁展示用 Cormorant Garamond，数字与细节用 Manrope；CJK 全部霞鹜文楷三层。
+- **流泡**：可点击控件为胶囊，切换/筛选/语言用**滑动气泡**（必须按实时动画位置刷新，不能瞬间硬切）；内容卡保留小圆角（2–6px），弹窗 14–18px。
+- **克制动效**：只动 `transform / opacity / filter`；尊重 `prefers-reduced-motion`；不牺牲旧功能。
+- **不变量**：不改采集器、数据模型、作品内容/翻译；新增 UI 文案四种语言同步；32 页静态多语言、SEO/OG、播放器/歌词/视频/BGM/分享/搜索/置顶等既有功能不回归。
+
+## 2. 色彩令牌（`src/styles/tokens.css`）
+
+| 令牌 | 值 | 用途 |
+| --- | --- | --- |
+| `--c-paper` | `#f8f6ef` | 页面主纸底 |
+| `--c-paper-2` | `#fbfaf5` | 抬升纸面/卡片 |
+| `--c-paper-3` | `#efede3` | 下沉/次级纸面 |
+| `--c-paper-deep` | `#e6e2d5` | 分隔带/纸褶 |
+| `--c-ink` | `#132f39` | 主文字（墨青） |
+| `--c-ink-2` | `#164c58` | 链接/强调深青 |
+| `--c-ink-3` | `#526568` | 正文次级 |
+| `--c-ink-soft` / `--c-ink-faint` | `#6d7f82` / `#97a5a4` | 辅助/微弱信息 |
+| `--c-vermilion` / `-2` | `#ae392b` / `#c44d3c` | 朱红印章、强调、eyebrow |
+| `--c-firefly` / `-soft` | `#2e9d92` / `#a8ddd6` | 萤火青：焦点、激活态、BGM 动效 |
+| `--c-gold` | `#b08a4a` | 少量暖金装饰 |
+| `--c-line` / `-soft` / `-strong` | `rgba(21,60,67,.17/.09/.30)` | 细线层次 |
+| `--c-surface*` | `#fff / #fdfcf8 / #f2efe6` | 弹层/输入/卡面 |
+| `--c-ink-wash` | `rgba(19,47,57,.05)` | hover 淡墨底 |
+
+> 迁移期：`tokens.css` 末尾保留旧版 `--blue-* / --ink / --surface / --bg / --line / --accent / --r-* / --shadow-*` 令牌，数值与改版前一致，仅供 `legacy.css` 使用；Batch 3–8 逐块迁移后废弃。**新代码只准使用 `--c-*` 新令牌**。
+
+## 3. 字体系统
+
+### 3.1 CJK：霞鹜文楷三层（不变）
+- `LXGW WenKai Content`：首屏必下，页面 HTML/CSS/JS + 四语 i18n + BGM 曲名用字；
+- `LXGW WenKai Lyrics`：歌词 + 搜索索引用字，带 `unicode-range`，按需下载；
+- `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
+- 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
+- 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
+
+### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
+- **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
+- **Manrope**（可变字重 200–800，实际用 500/600，latin + latin-ext）：用于数字、日期、eyebrow、元信息、控件小字；令牌 `--font-sans` / `--font-num`。
+- 授权：均 **SIL Open Font License 1.1**；来源 Google Fonts 仓库 `ofl/cormorantgaramond`、`ofl/manrope`（字体版权：Cormorant Project Authors / The Manrope Project Authors）；许可文本随仓库保存于 `src/assets/fonts/OFL-cormorantgaramond.txt` 与 `OFL-manrope.txt`。
+- 文件（均在 `src/assets/fonts/`，体积小计约 147KB）：
+  - `cormorant-garamond-400.woff2`（22.9KB）、`-400-ext`（19.9KB）、`-400-italic`（23.7KB）、`-400-italic-ext`（20.3KB）
+  - `manrope-var.woff2`（24.5KB）、`manrope-var-ext.woff2`（15.2KB）
+- 声明位置：`src/styles/fonts.css` 尾部（由 `build_font.py` 一并生成，勿手改）；`build_site.py` 自动给 `../fonts/*.woff2` 加哈希查询串。只在页面实际用到相应 `font-family` 时才下载。
+
+### 3.3 字号与排版令牌
+- 流式字号：`--step--2`（~12px 辅助）…`--step-6`（clamp 最大 4.4rem 展示标题）。
+- 字族：`--font-cjk`（正文）、`--font-serif`（标题/展示）、`--font-sans`（UI 元信息）、`--font-num`（数字等宽）、`--font-mono`（代码）。
+- 工具类：`.eyebrow`（朱红大写小标）、`.num`（tabler-nums）、`.rule-hairline`（细线）、`.paper-grain`（极轻纸纹，默认不启用）。
+
+## 4. 间距 / 圆角 / 阴影 / 层级
+
+- 间距：`--space-1..9` = 4, 8, 12, 16, 22, 30, 44, 64, 92px；版心边距 `--edge: clamp(20px, 5.5vw, 150px)`；最大宽 `--maxw-wide: 1660px`，正文 `--maxw-text: 760px`；顶栏高 `--topbar-h: 64px`。
+- 圆角：内容小圆角 `--radius-xs..md` = 2/4/6px；控件胶囊 `--radius-pill`；弹窗 `--radius-lg/xl` = 14/18px。
+- 阴影：`--shadow-paper`、`--shadow-card`、`--shadow-pop`、`--shadow-hairline`（始终以细线与纸感为主，避免重投影）。
+- 层级：`--z-base 0` / `--z-header 60` / `--z-dock 120` / `--z-panel 190` / `--z-overlay 250` / `--z-toast 400`。旧组件自身 z-index 待各批迁移时对齐。
+
+## 5. 动效规范
+
+- 时长：`--dur-fast 180ms` / `--dur-mid 300ms` / `--dur-slow 480ms`；缓动 `--ease cubic-bezier(.2,.8,.25,1)`、`--ease-soft`、`--ease-spring`；兼容别名 `--t-fast/--t-mid/--t-slow`。
+- 统一原语（`motion.css`）：`ink-rise / ink-fade / ink-pop` 与 `.m-rise-in / .m-fade-in / .m-pop-in`；View Transitions 渐进启用。
+- **气泡滑动硬规则**：任何切换类气泡（语言、视图、筛选、排序、tab、分段控件等）位移必须由动画帧驱动（读取真实位置并平滑过渡），不得用无动画硬吸/瞬间跳位；新写组件在响应式变化/resize/字体加载后重算气泡位置。
+- 滚动入场：沿用 `[data-reveal]` 与 `.rise` 钩子，可替换实现但不得删除钩子；`prefers-reduced-motion: reduce` 下全部降级静态（不隐藏内容）。
+- FLIP 重排用于排序/筛选/展开/网格↔时间轴切换；禁止对布局属性做长动画。
+
+## 6. 图标系统
+
+- 单一来源：`src/assets/img/icons.svg`（24×24，仅几何、不带填充/描边），由 `build_site.py` 的 `icon_sprite()` **内联注入每个页面 `<body>` 顶部**（`.icon-sprite` 隐藏）。
+- 现有 15 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power`。
+- 引用：`<svg class="ic ic-fill|ic-line [thin|ic-sm]" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-name"></use></svg>`。
+  - `ic-fill`：实心图标（播放/暂停/音量/前后曲/播放 hover 提示），填充继承 `currentColor`，旧上下文 CSS（`.op-btn svg`、`.play-hint svg` 等）仍可覆盖；
+  - `ic-line`：线稿（搜索/音乐/语言/箭头/勾选/外链/电源），默认描边 2，`thin` 为 1.8；
+  - `app.js` 的 `icon(name)` 已改为返回 sprite 引用；模板与 JS 全站不再保留内联路径图标。
+- 新增图标：只往 `icons.svg` 加 `<symbol id="i-xxx">`，几何保持 24×24 线稿/实心风格统一，不引入 emoji 图标。
+
+## 7. Hero 自设素材
+
+- 源：`D:\Wu\NetDisk Download\雪螢自设\终版.png`（2048×2048，透明底立绘：黑发蓝衣持梅花团扇）与 `勾线.png`（2048×2048）。
+- 仓库原件：`assets-src/hero/xueying-final.png`、`assets-src/hero/xueying-lineart.png`；`草图.jpg` 不进站。
+- 站内派生（`src/assets/hero/`，已由 `build_site.py` 白名单 `"hero"` 拷入 `dist/assets/hero/`）：
+  - `xueying-final-768.webp` 77KB / `-1024` 113KB / `-1536` 197KB / `-2048` 298KB（RGBA、quality 90、method 6、保留透明）；
+  - `xueying-lineart-1024.webp` 78KB（勾线装饰）。
+- 用法与 LCP 预算（Batch 3 落地）：首页 hero 用 `<picture>`：移动 768、桌面 1024、Retina 可选 1536/2048（`loading="eager" fetchpriority="high"`，仅主立绘）；勾线做低优先级装饰层（`loading="lazy"` 或 CSS `mask` 叠印），不阻塞 LCP。目标：首屏新增立绘传输 ≤ 120KB（1024 档），整页 hero 资产 ≤ 400KB；不加水墨插画素材，以纸纹/墨韵/萤火 CSS 氛围烘托。
+
+## 8. 样式模块与构建管线
+
+- 源目录 `src/styles/`：
+  - `fonts.css`（自动生成：霞鹜文楷三层 + 拉丁字体）
+  - `tokens.css`（设计令牌 + 旧版兼容令牌）
+  - `base.css`（重置/表单继承/纸底/选区/焦点/滚动条/纸纹与图标工具）
+  - `legacy.css`（**迁移期桥接**：改版前全部旧页面样式，Batch 2–8 按模块迁出并删除，Batch 9 前清空）
+  - `layout.css`、`components.css`、`pages.css`、`overlays.css`、`player.css`、`motion.css`、`responsive.css`（新模块，按批写入）
+- 合并顺序（`build_site.py` 的 `STYLE_MODULES`）：
+  `tokens → base → legacy → layout → components → pages → overlays → player → motion → responsive`，随后前置 `fonts.css`，统一输出 `dist/assets/css/main.css`；字体 URL 追加哈希查询串，HTML 引用 `main.css?v=<hash>`。
+- 构建：`py -3 scripts/build_site.py`（产出 `dist/`，32 HTML）；字体生成 `py -3 scripts/build_font.py`（需 fontTools，找不到本地字体包时保留已有字体文件）。
+- 首屏性能约束：preload 仅 `lxgw-wenkai-content.woff2`；拉丁字体已 `font-display: swap` 且按需加载；图片除首屏前几张外懒加载（既有构建逻辑保留）。
+
+## 9. QA 命令（本地）
+
+```bash
+cd SYSite
+py -3 scripts/qa/check_static.py      # 32 页 / i18n 四语键 / 本地引用 / 占位符
+py -3 scripts/qa/check_fonts.py       # 三层 CJK + 拉丁字体声明/覆盖/首屏 preload
+py -3 scripts/qa/screens.py --out "D:\项目上下文归档\2026-12-28 雪萤小驿\截图\batchN" --marker bN
+py -3 scripts/qa/states.py --out "D:\项目上下文归档\2026-12-28 雪萤小驿\截图\batchN\states" --locales zh-CN,en --marker bN
+```
+
+- `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
+- 截图 QA 为全新浏览器上下文：默认先出现 BGM 进站询问；`screens.py` 会先记录静态 64 张（8 页×4 语×桌面/移动），`states.py` 再采集交互态（BGM 询问/播放器/分享卡/BGM 面板/视频弹窗/搜索）。
+
+## 10. 迁移状态（随批更新）
+
+| 批次 | 状态 | 内容 |
+| --- | --- | --- |
+| Batch 1 | ✅ | tokens/base 拆分、拉丁字体内嵌、图标 sprite、hero 白名单、字体 preload、motion 原语、本文件 |
+| Batch 2+ | 待办 | 全局外壳/首页/音乐·播放器/视频/文集项目/统计关于/搜索弹层/工程拆分/审计 |
+
+> 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

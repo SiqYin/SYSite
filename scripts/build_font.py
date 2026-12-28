@@ -326,6 +326,8 @@ def write_fonts_css(a_file, b_file, b_cps, c_chunks):
             "range": '  unicode-range: %s;\n' % css_ranges(cps),
         })
         parts.append("")
+    parts.append("/* ---------- 拉丁展示/细节字体（SIL OFL 1.1，源自 Google Fonts） ---------- */")
+    parts.append(LATIN_FACES)
     css = "\n".join(parts).rstrip() + "\n"
     with open(FONTS_CSS, "w", encoding="utf-8") as f:
         f.write(css)
