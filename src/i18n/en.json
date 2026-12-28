@@ -177,5 +177,12 @@
   "a11y.close": "Close",
   "footer.copyright": "© {year} SiqYin · All works belong to their original authors",
   "footer.share": "Share this site",
-  "footer.copied": "Link copied"
+  "footer.copied": "Link copied",
+  "home.artAlt": "Self-portrait illustration of Xueying: dark hair, blue robe, holding a plum-blossom fan",
+  "home.choices": "Directory",
+  "home.choicesSub": "Start here",
+  "home.choice.ghDesc": "Open-source projects, tools and repositories",
+  "home.folio": "Three picks",
+  "home.folio.prev": "Previous",
+  "home.folio.next": "Next"
 }

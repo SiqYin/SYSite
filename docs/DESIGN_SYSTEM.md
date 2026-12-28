@@ -40,7 +40,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Content 1981 字 / 457KB、Lyrics 1816 字 / 422KB、Ext 13 片约 7.0MB（覆盖 30249+ 码位）；新 UI 文案（含「メニュー」等）已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Content 1998 字 / 461KB、Lyrics 1805 字 / 419KB、Ext 13 片约 7.0MB（覆盖 30422 码位；Batch 3 又补入首页新文案）；新 UI 文案（含「メニュー」等）已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -74,21 +74,22 @@
 ## 6. 图标系统
 
 - 单一来源：`src/assets/img/icons.svg`（24×24，仅几何、不带填充/描边），由 `build_site.py` 的 `icon_sprite()` **内联注入每个页面 `<body>` 顶部**（`.icon-sprite` 隐藏）。
-- 现有 20 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share`。
+- 现有 21 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share` + Batch 3 新增 `i-arrow-left`。
 - 引用：`<svg class="ic ic-fill|ic-line [thin|ic-sm]" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-name"></use></svg>`。
   - `ic-fill`：实心图标（播放/暂停/音量/前后曲/播放 hover 提示），填充继承 `currentColor`，旧上下文 CSS（`.op-btn svg`、`.play-hint svg` 等）仍可覆盖；
   - `ic-line`：线稿（搜索/音乐/语言/箭头/勾选/外链/电源），默认描边 2，`thin` 为 1.8；
   - `app.js` 的 `icon(name)` 已改为返回 sprite 引用；模板与 JS 全站不再保留内联路径图标。
 - 新增图标：只往 `icons.svg` 加 `<symbol id="i-xxx">`，几何保持 24×24 线稿/实心风格统一，不引入 emoji 图标。
 
-## 7. Hero 自设素材
+## 7. Hero 自设素材（Batch 3 落地）
 
-- 源：`D:\Wu\NetDisk Download\雪螢自设\终版.png`（2048×2048，透明底立绘：黑发蓝衣持梅花团扇）与 `勾线.png`（2048×2048）。
-- 仓库原件：`assets-src/hero/xueying-final.png`、`assets-src/hero/xueying-lineart.png`；`草图.jpg` 不进站。
-- 站内派生（`src/assets/hero/`，已由 `build_site.py` 白名单 `"hero"` 拷入 `dist/assets/hero/`）：
-  - `xueying-final-768.webp` 77KB / `-1024` 113KB / `-1536` 197KB / `-2048` 298KB（RGBA、quality 90、method 6、保留透明）；
-  - `xueying-lineart-1024.webp` 78KB（勾线装饰）。
-- 用法与 LCP 预算（Batch 3 落地）：首页 hero 用 `<picture>`：移动 768、桌面 1024、Retina 可选 1536/2048（`loading="eager" fetchpriority="high"`，仅主立绘）；勾线做低优先级装饰层（`loading="lazy"` 或 CSS `mask` 叠印），不阻塞 LCP。目标：首屏新增立绘传输 ≤ 120KB（1024 档），整页 hero 资产 ≤ 400KB；不加水墨插画素材，以纸纹/墨韵/萤火 CSS 氛围烘托。
+- 源：`D:\Wu\NetDisk Download\雪螢自设\终版.png`（2048×2048 白底、黑发蓝衣持梅花团扇立绘）与 `勾线.png`（2048×2048 线稿）；`草图.jpg` 不进站；原图保留在 `assets-src/hero/`。
+- **重要修正（Batch 3）**：原 PNG 的 alpha 实际全为 255（白底不透明），Batch 0 记录的“透明底”有误；Batch 3 已用 OpenCV 从边界泛洪去除外部白底（阈值 18，内部白色衣物/面部保留）生成真正透明 RGBA WebP；勾线以 `alpha = 255 - luminance` 转为墨青单色 + 透明度（量化 alpha，质量 65/alpha 45）体积 112KB。原始素材不变，仅替换 `src/assets/hero/` 派生文件。
+- 派生（`src/assets/hero/`，已由 `build_site.py` 白名单 `"hero"` 拷入 `dist/assets/hero/`）：
+  - `xueying-final-768.webp` 96KB / `-1024` 138KB / `-1536` 235KB / `-2048` 313KB（RGBA、quality 90、method 6）；
+  - `xueying-lineart-1024.webp` 112KB（RGBA 墨青线稿，alpha 量化）。
+- 用法：首页 `<img class="hero-ed-figure" srcset="...768w...2048w" sizes="(max-width:900px) 84vw, (max-width:1280px) 44vw, 560px" fetchpriority="high">`（唯一 eager 主图；DPR1 实测取 768 档传输约 96KB）；`hero-ed-line` 勾线为 `loading="lazy"` 装饰层（造点 `.hero-ed-art::before/::after` 纸面墨圈与萤火微光）。目标：首屏新增立绘 ≤160KB（DPR1 实测 96KB）、整页 hero 资产 ≤400KB；不加水墨插画素材，以纸纹/墨韵/萤火 CSS 氛围烘托。
+- 构建优先级：`build_site.py` 只给**非懒加载且非 `aria-hidden`** 的前几张 `<img>` 补 `fetchpriority="high"`，装饰/懒加载图不抢首屏带宽。
 
 ## 8. 样式模块与构建管线
 
@@ -113,6 +114,7 @@ py -3 scripts/qa/screens.py --out "D:\项目上下文归档\2026-12-28 雪萤小
 py -3 scripts/qa/states.py --out "D:\项目上下文归档\2026-12-28 雪萤小驿\截图\batchN\states" --locales zh-CN,en --marker bN
 py -3 scripts/qa/test_detect.py      # DETECT_SCRIPT 16 场景（需 node）
 py -3 scripts/qa/shell_audit.py --out "D:\...\截图\batchN\viewports"  # 四语×5 宽度 + 交互/触控/持久化审计
+py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩阵/Hero LCP/精选联动/Folio 全交互
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
@@ -129,12 +131,25 @@ py -3 scripts/qa/shell_audit.py --out "D:\...\截图\batchN\viewports"  # 四语
 - **HEAD/SEO（Batch 2 扩充）**：`meta theme-color=#f8f6ef`、`color-scheme=light`、`robots=index,follow`；`og:locale` 用 `zh_CN/zh_TW/en_US/ja_JP` 并输出 `og:locale:alternate`；hreflang 增加 `x-default`；新 favicon（纸/墨青/萤火/朱红）；保留 canonical / OG / Twitter / preload Content 字体 / `main.css?v=<hash>`。
 - **新增四语 i18n 键（7 个 × 4 语，`scripts/qa/check_static.py` 校验一致）**：`nav.more`、`a11y.skip`、`a11y.menu`、`a11y.close`、`footer.copyright`、`footer.share`、`footer.copied`。
 
+## 9.2 首页编辑式布局（Batch 3 固化）
+
+- 作用域：`body.home-page`（`pages.css`），只影响首页；首页 `.wrap` 最大宽 1280px、边距 `clamp(12px, 4vw, 56px)`，与顶栏/页脚对齐。
+- **Hero**：双栏 `1.06fr / .94fr`；左：`雪螢ノ駅 · VOL. 2026` eyebrow + 朱红短线、大号 WenKai 标题（clamp 最大 4.7rem）、`site.tagline`（Cormorant italic 优先，CJK 回落文楷）、简介、三枚胶囊 CTA（Bilibili 主按钮 / 网易云 / GitHub，真实外链）；右：透明立绘 + 勾线 + 朱红竖印「雪螢」+ 竖排年份 + 墨圈/萤火氛围；≤1000px 单栏，立绘 340–420px 宽居中。首屏入场 `homeEnter/homeArtEnter`，减动效关闭。
+- **数字带**：Hero 下方独立细线带，5 项（粉丝 / 视频投稿 / 歌曲 / 项目 / 总播放，总播放取视频 `stats.play` 合计同统计页），最小元信息 `hero.note` 在带内底部；非简历卡。
+- **目录 Choices**：3 行（音乐 → music 页 / 视频 → videos 页 / GitHub 外链，GitHub 缺失时回落 Bilibili），每行编号 `01—03`（Cormorant 朱红）、标题 + 简介 + 数量 + 圆形箭头；hover 底色微移、箭头反色。
+- **精选 Featured**：`repeat(2, minmax(0,1fr))` 双栏（桌面左右、窄屏纵向），6 列顺序按「视频 / 音乐 / 吴语视频 / 吴语音乐 / 多语言 / 项目」重组；两列吴语合集 `is-wuyue` 用纸白底 + 朱红顶边 + 朱印「吳」区分；保留全部 `data-top3`、排序刷新、下拉展开 `data-pull-btn`、`mini-list.scroll`；`max_h = 3*68 + 2*10 + 2` 与 68px 卡片一致；项目栏为竖排小卡 `.mini-plain`。
+- **Folio**：`#folio[data-folio]`，三则（首个视频 / 首首音乐 / 首个吴语作品，去重）；左侧 16:10 封面舞台（active 透明度/缩放过渡 + 缓慢 1.035 推近），右侧编号 `01 / 03`、大标题、meta、`prev / 01 02 03 胶囊 / next`；`.folio-pill` 按 `offsetLeft/offsetWidth` 滑行；支持点击/Tab/←→ 键（Tab 上左右切并移焦）、触摸水平滑动 >42px、点击当前封面复用全局 `[data-play]` 打开播放器；6s 自动轮播，hover/focus 暂停、弹窗打开跳过、`prefers-reduced-motion` 不启动且过渡关闭。
+- **首页区块**：`#videos`(01) / `#music`(02) / `#projects`(03) / `#articles`(04) 章节头（Cormorant 大号朱红编号 + WenKai 标题 + 细线）；保留全部 `data-reveal`、`data-sortable`、`data-filterable`、`[data-more-btn]`、`.post[data-reveal]` 逻辑；卡片小圆角 5px 纸白面、墨青排序/筛选胶囊；项目改双列目录行（标题/描述/语言★日期/钉选章）；文集改双列编号目录（隐藏重复默认封面，用 `counter` 显示 01—04）+ 文章单列行式。
+- **新增四语 i18n 键（7 × 4，共 186 键）**：`home.artAlt`、`home.choices`、`home.choicesSub`、`home.choice.ghDesc`、`home.folio`、`home.folio.prev`、`home.folio.next`。
+- **QA**：`scripts/qa/home_audit.py`（四语×320/390/768/1024/1440 Hero/溢出/LCP 96KB、精选展开/排序联动/筛选/更多 12→24、Folio 按钮/Tab/键盘/触摸/弹窗/自动/减动效）。
+
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
 | --- | --- | --- |
 | Batch 1 | ✅ | tokens/base 拆分、拉丁字体内嵌、图标 sprite、hero 白名单、字体 preload、motion 原语、本文件 |
 | Batch 2 | ✅ | 全局外壳：纸底主题、顶栏/wordmark/导航底线、语言滑行气泡、BGM 底部气泡、移动底栏/抽屉、页脚三列、分享本站、skip-link/toast、HEAD 扩充、字体 v1.530 |
-| Batch 3+ | 待办 | 首页/音乐·播放器/视频/文集项目/统计关于/搜索弹层/工程拆分/审计 |
+| Batch 3 | ✅ | 首页重做：自设透明立绘 Hero、数字带、目录三行、编辑式精选（吴语区分）、Folio 轮播、章节化区块、文集/项目目录行、首图优先级与懒加载 |
+| Batch 4+ | 待办 | 音乐·播放器/视频/文集项目页/统计关于/搜索弹层/工程拆分/审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

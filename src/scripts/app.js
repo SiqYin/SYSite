@@ -1397,6 +1397,118 @@
     });
   }
 
+  /* ==================== 首页 Folio 胶囊切换器 ==================== */
+  function bindFolio() {
+    var root = document.querySelector("[data-folio]");
+    if (!root) return;
+    var slides = root.querySelectorAll("[data-folio-slide]");
+    var tabs = root.querySelectorAll("[data-folio-go]");
+    var numEl = root.querySelector("[data-folio-num]");
+    var titleEl = root.querySelector("[data-folio-title]");
+    var metaEl = root.querySelector("[data-folio-meta]");
+    var pill = root.querySelector(".folio-pill");
+    var stage = root.querySelector("[data-folio-stage]");
+    if (!slides.length) return;
+    var idx = 0, timer = null, paused = false, swiped = false, tStart = null;
+
+    function pad(n) { return (n < 9 ? "0" : "") + (n + 1); }
+    function movePill(tab) {
+      if (!pill || !tab) return;
+      pill.style.width = tab.offsetWidth + "px";
+      pill.style.transform = "translateX(" + tab.offsetLeft + "px)";
+    }
+    function go(n) {
+      idx = (n + slides.length) % slides.length;
+      for (var i = 0; i < slides.length; i++) {
+        var on = i === idx;
+        slides[i].classList.toggle("is-active", on);
+        slides[i].setAttribute("aria-hidden", on ? "false" : "true");
+        slides[i].setAttribute("tabindex", on ? "0" : "-1");
+      }
+      for (var j = 0; j < tabs.length; j++) {
+        var on2 = j === idx;
+        tabs[j].classList.toggle("is-active", on2);
+        tabs[j].setAttribute("aria-selected", on2 ? "true" : "false");
+        tabs[j].setAttribute("tabindex", on2 ? "0" : "-1");
+        if (on2) movePill(tabs[j]);
+      }
+      var s = slides[idx];
+      if (numEl) numEl.textContent = pad(idx);
+      if (titleEl) titleEl.textContent = s.getAttribute("data-title") || "";
+      if (metaEl) metaEl.textContent = s.getAttribute("data-meta") || "";
+    }
+    function step(delta) { go(idx + delta); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function start() {
+      stop();
+      if (reducedMotion() || slides.length < 2) return;
+      timer = setInterval(function () {
+        if (paused || document.hidden || !root.offsetParent) return;
+        var m = document.getElementById("modal");
+        if (m && m.classList.contains("open")) return;
+        step(1);
+      }, 6000);
+    }
+
+    var prev = root.querySelector("[data-folio-prev]");
+    var next = root.querySelector("[data-folio-next]");
+    if (prev) prev.addEventListener("click", function () { step(-1); });
+    if (next) next.addEventListener("click", function () { step(1); });
+    for (var k = 0; k < tabs.length; k++) {
+      (function (tab, i) {
+        tab.addEventListener("click", function () { go(i); });
+        tab.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            e.stopPropagation();
+            var d = e.key === "ArrowRight" ? 1 : -1;
+            var ni = (i + d + tabs.length) % tabs.length;
+            go(ni);
+            tabs[ni].focus();
+          }
+        });
+      })(tabs[k], k);
+    }
+    root.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+    });
+    root.addEventListener("pointerenter", function () { paused = true; });
+    root.addEventListener("pointerleave", function () { paused = false; });
+    root.addEventListener("focusin", function () { paused = true; });
+    root.addEventListener("focusout", function (e) {
+      if (!root.contains(e.relatedTarget)) paused = false;
+    });
+    if (stage) {
+      stage.addEventListener("touchstart", function (e) {
+        if (e.touches && e.touches.length === 1) {
+          tStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          swiped = false;
+        }
+      }, { passive: true });
+      stage.addEventListener("touchend", function (e) {
+        if (!tStart || !e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - tStart.x;
+        var dy = e.changedTouches[0].clientY - tStart.y;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+          swiped = true;
+          if (dx < 0) step(1); else step(-1);
+          setTimeout(function () { swiped = false; }, 380);
+        }
+        tStart = null;
+      }, { passive: true });
+      stage.addEventListener("click", function (e) {
+        if (swiped) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    }
+    go(0);
+    start();
+    window.addEventListener("resize", function () {
+      var cur = root.querySelector(".folio-tab.is-active");
+      if (cur) movePill(cur);
+    });
+  }
+
   /* ==================== 页脚：分享本站链接 ==================== */
   function bindFooterShare() {
     var btn = document.getElementById("foot-share");
@@ -2607,6 +2719,7 @@
     bindSort();
     bindLang();
     bindMobileNav();
+    bindFolio();
     bindFooterShare();
     bindSearch();
     bindRise();

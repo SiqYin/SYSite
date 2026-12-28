@@ -177,5 +177,12 @@
   "a11y.close": "关闭",
   "footer.copyright": "© {year} 雪萤 SiqYin · 作品版权归原作者所有",
   "footer.share": "分享本站",
-  "footer.copied": "链接已复制"
+  "footer.copied": "链接已复制",
+  "home.artAlt": "雪萤自设立绘：黑发蓝衣，手持梅花团扇",
+  "home.choices": "目录",
+  "home.choicesSub": "从这里开始",
+  "home.choice.ghDesc": "开源项目、工具与代码仓库",
+  "home.folio": "三则精选",
+  "home.folio.prev": "上一则",
+  "home.folio.next": "下一则"
 }

@@ -177,5 +177,12 @@
   "a11y.close": "關閉",
   "footer.copyright": "© {year} 雪螢 SiqYin · 作品版權歸原作者所有",
   "footer.share": "分享本站",
-  "footer.copied": "連結已複製"
+  "footer.copied": "連結已複製",
+  "home.artAlt": "雪螢自設立繪：黑髮藍衣，手持梅花團扇",
+  "home.choices": "目錄",
+  "home.choicesSub": "從這裡開始",
+  "home.choice.ghDesc": "開源專案、工具與程式碼倉庫",
+  "home.folio": "三則精選",
+  "home.folio.prev": "上一則",
+  "home.folio.next": "下一則"
 }

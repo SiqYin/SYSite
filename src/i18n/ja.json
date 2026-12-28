@@ -177,5 +177,12 @@
   "a11y.close": "閉じる",
   "footer.copyright": "© {year} 雪螢SiqYin · 各作品の権利は原作者に帰属します",
   "footer.share": "このサイトを共有",
-  "footer.copied": "リンクをコピーしました"
+  "footer.copied": "リンクをコピーしました",
+  "home.artAlt": "雪螢の自画像イラスト：黒髪に青い衣、梅の花の団扇を持つ",
+  "home.choices": "ディレクトリ",
+  "home.choicesSub": "ここから始める",
+  "home.choice.ghDesc": "オープンソースのプロジェクト・ツール・リポジトリ",
+  "home.folio": "三つの逸品",
+  "home.folio.prev": "前へ",
+  "home.folio.next": "次へ"
 }
