@@ -4,124 +4,6 @@
    responsive.css，并删除此处旧规则；Batch 9 工程拆分结束时本文件应为空/删除。
    ========================================================================== */
 
-/* ====================== 顶栏 ====================== */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  backdrop-filter: saturate(1.6) blur(14px);
-  background: rgba(244, 249, 253, .82);
-  border-bottom: 1px solid var(--line-soft);
-  transition: box-shadow var(--t-mid), background var(--t-mid);
-}
-.topbar.is-stuck { box-shadow: var(--shadow-1); background: rgba(255, 255, 255, .9); }
-
-.topbar-in {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  height: 62px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--blue-800);
-  letter-spacing: .04em;
-  white-space: nowrap;
-}
-.brand:hover { color: var(--blue-600); }
-
-.brand-dot {
-  width: 12px; height: 12px;
-  border-radius: 50%;
-  background: var(--blue-600);
-  box-shadow: 0 0 0 4px rgba(41, 128, 185, .14);
-  position: relative;
-  flex: none;
-}
-.brand-dot::after {
-  content: "";
-  position: absolute; inset: -6px;
-  border-radius: 50%;
-  border: 1px solid rgba(63, 182, 168, .5);
-  animation: firefly 3.4s var(--ease) infinite;
-}
-@keyframes firefly {
-  0%, 100% { transform: scale(.7); opacity: .1; }
-  50%      { transform: scale(1.15); opacity: .75; }
-}
-
-.nav { display: flex; gap: 4px; margin-left: 10px; flex: 1; overflow-x: auto; scrollbar-width: none; }
-.nav::-webkit-scrollbar { display: none; }
-.nav a {
-  padding: 7px 14px;
-  border-radius: var(--r-pill);
-  color: var(--muted);
-  font-size: 14px;
-  white-space: nowrap;
-  transition: background var(--t-fast), color var(--t-fast), transform var(--t-fast);
-}
-.nav a:hover { background: rgba(41, 128, 185, .09); color: var(--blue-700); }
-.nav a:active { transform: scale(.96); }
-
-/* 语言切换按钮（为 简/繁/英/日 预留） */
-.lang { position: relative; flex: none; }
-.lang-btn {
-  display: flex; align-items: center; gap: 7px;
-  padding: 7px 14px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: var(--r-pill);
-  color: var(--ink-soft);
-  font: inherit; font-size: 13.5px;
-  cursor: pointer;
-  transition: border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
-}
-.lang-btn:hover { border-color: var(--blue-300); box-shadow: var(--shadow-1); }
-.lang-btn:active { transform: scale(.96); }
-.lang-btn svg { width: 15px; height: 15px; flex: none; }
-
-.lang-menu {
-  position: absolute;
-  right: 0; top: calc(100% + 10px);
-  min-width: 186px;
-  padding: 7px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-2);
-  opacity: 0;
-  transform: translateY(-8px) scale(.96);
-  transform-origin: top right;
-  pointer-events: none;
-  transition: opacity var(--t-mid), transform var(--t-mid);
-}
-.lang-menu.open { opacity: 1; transform: none; pointer-events: auto; }
-.lang-item {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--r-md);
-  font-size: 14px;
-  color: var(--ink-soft);
-  cursor: pointer;
-  transition: background var(--t-fast), color var(--t-fast);
-}
-.lang-item:hover { background: var(--blue-50); color: var(--blue-700); }
-.lang-item .tag {
-  font-size: 11px;
-  color: var(--faint);
-  background: var(--blue-50);
-  border-radius: var(--r-pill);
-  padding: 1px 8px;
-}
-.lang-item.is-active { color: var(--blue-700); background: var(--blue-50); }
-.lang-item.is-active .tag { background: rgba(41,128,185,.14); color: var(--blue-700); }
-
 /* ====================== 通用区块 ====================== */
 main { position: relative; z-index: 1; }
 
@@ -1053,53 +935,6 @@ main { position: relative; z-index: 1; }
   .lyr-line.on { font-size: 18px; }
 }
 
-/* ====================== BGM 询问弹窗（进页面顶部弹出） ====================== */
-.ask-bgm {
-  position: fixed;
-  left: 50%;
-  top: 0;
-  transform: translate(-50%, -120%);
-  z-index: 300;                 /* 高于弹窗，保证首次进入就能看到 */
-  width: min(560px, calc(100% - 24px));
-  padding-top: 12px;
-  pointer-events: none;
-  transition: transform .38s var(--ease), opacity .3s var(--ease);
-  opacity: 0;
-}
-.ask-bgm.open { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-.abk-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-3);
-}
-.abk-text { flex: 1 1 200px; font-size: 14px; color: var(--blue-900); line-height: 1.5; }
-.abk-btns { display: flex; gap: 8px; flex: none; }
-.abk-btn {
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  padding: 7px 16px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
-}
-.abk-btn:hover { background: var(--blue-50); color: var(--blue-700); }
-.abk-btn:active { transform: scale(.95); }
-.abk-btn.primary {
-  background: var(--blue-600, #2980b9);
-  border-color: var(--blue-600, #2980b9);
-  color: #fff;
-}
-.abk-btn.primary:hover { background: var(--blue-700, #1a5276); color: #fff; }
-
 /* ====================== 弹窗（气泡播放器） ====================== */
 .modal-mask {
   position: fixed; inset: 0;
@@ -1327,32 +1162,6 @@ a.mini.mini-plain { color: inherit; text-decoration: none; }
 .crumb { font-size: 13px; color: var(--faint); margin-bottom: 12px; display: block; }
 .crumb a { color: var(--muted); }
 
-/* 导航当前项 */
-.nav a.on {
-  background: rgba(41, 128, 185, .12);
-  color: var(--blue-700);
-  font-weight: 500;
-}
-
-/* 顶部搜索按钮 */
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 50%;
-  color: var(--muted);
-  cursor: pointer;
-  transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
-}
-.icon-btn:hover { border-color: var(--blue-300); color: var(--blue-700); }
-.icon-btn:active { transform: scale(.94); }
-.icon-btn svg { width: 15px; height: 15px; }
-
 /* ====================== 搜索页 ====================== */
 .searchbar {
   display: flex;
@@ -1520,29 +1329,6 @@ a.mini.mini-plain { color: inherit; text-decoration: none; }
   margin-top: 34px;
 }
 
-/* ====================== 页脚 ====================== */
-footer {
-  margin-top: 60px;
-  padding: 30px 0 40px;
-  border-top: 1px solid var(--line-soft);
-  color: var(--faint);
-  font-size: 13px;
-  position: relative;
-  z-index: 1;
-}
-.foot-in { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-.foot-status { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.pstat {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 11px;
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  font-size: 12px;
-}
-.pstat i { width: 7px; height: 7px; border-radius: 50%; background: #46b980; display: block; }
-.pstat.stale i { background: #e0a12c; }
-
 /* 进入视口的上浮动画 */
 .rise { opacity: 0; transform: translateY(14px); transition: opacity .55s var(--ease), transform .55s var(--ease); }
 .rise.in { opacity: 1; transform: none; }
@@ -1565,14 +1351,11 @@ footer {
   .hero-in { padding: 22px; gap: 20px; }
   .avatar { width: 84px; height: 84px; border-radius: 24px; }
   .hero-body h1 { font-size: 24px; }
-  .nav { display: none; }
   .section { padding: 34px 0 4px; }
   .modal-head, .modal-stage, .modal-foot { padding-left: 16px; padding-right: 16px; }
 }
 
-/* ====================== BGM：右上角管理按钮与播放单面板 ====================== */
-.bgm-btn.off { opacity: .45; }
-.bgm-btn.playing svg { color: var(--blue-600); }
+/* ====================== BGM：播放单面板 ====================== */
 
 .bgm-panel {
   position: fixed;

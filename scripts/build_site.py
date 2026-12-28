@@ -536,23 +536,77 @@ class Builder:
         return base + page + ".html"
 
     def shell(self, page, title, body, head_extra=""):
-        nav = "".join('<a href="%s"%s>%s</a>'
-                      % (self.url(p), ' class="on"' if p == page else "", esc(self.t(k)))
-                      for p, k in NAV)
-        lang_items = []
+        lang_codes = {"zh-CN": "ZH-CN", "zh-TW": "ZH-TW", "en": "EN", "ja": "JA"}
+        OG_LOCALE = {"zh-CN": "zh_CN", "zh-TW": "zh_TW", "en": "en_US", "ja": "ja_JP"}
+
+        def nav_link(pg, key):
+            on = pg == page
+            return ('<a href="%s"%s%s>%s</a>'
+                    % (self.url(pg), ' class="on"' if on else "",
+                       ' aria-current="page"' if on else "", esc(self.t(key))))
+
+        nav = "".join(nav_link(pg, key) for pg, key in NAV)
+
+        # 语言菜单（桌面下拉气泡 + 移动抽屉语言胶囊）；hreflang 仍供 DETECT_SCRIPT 与用户手选逻辑使用
+        lang_items, mlang_items = [], []
         for code, label, sub in LOCALES:
             href = self.locale_url(self.prefix, sub, page)
-            lang_items.append('<a class="lang-item%s" href="%s" hreflang="%s"><span>%s</span></a>'
-                              % (" is-active" if code == self.locale else "", esc(href), code, esc(label)))
-        lang_items.append('<a class="lang-item" href="#" hreflang="auto" title="%s"><span>%s</span></a>'
-                          % (esc(self.t("lang.autoTip")), esc(self.t("lang.auto"))))
+            active = code == self.locale
+            cls = " is-active" if active else ""
+            cur = ' aria-current="true"' if active else ""
+            tag = lang_codes.get(code, code)
+            lang_items.append(
+                '<a class="lang-item%s" href="%s" hreflang="%s" role="menuitem"%s>'
+                '<span class="lang-name">%s</span><em class="tag">%s</em></a>'
+                % (cls, esc(href), code, cur, esc(label), tag))
+            mlang_items.append(
+                '<a class="mlang%s" href="%s" hreflang="%s" data-mlang="%s"%s>'
+                '<span>%s</span><em class="tag">%s</em></a>'
+                % (cls, esc(href), code, code, cur, esc(label), tag))
+        lang_items.append(
+            '<a class="lang-item" href="#" hreflang="auto" role="menuitem" title="%s">'
+            '<span class="lang-name">%s</span><em class="tag">AUTO</em></a>'
+            % (esc(self.t("lang.autoTip")), esc(self.t("lang.auto"))))
+        mlang_items.append(
+            '<a class="mlang" href="#" hreflang="auto" data-mlang="auto" title="%s">'
+            '<span>%s</span><em class="tag">AUTO</em></a>'
+            % (esc(self.t("lang.autoTip")), esc(self.t("lang.auto"))))
+
+        # 移动端底部导航（首页/视频/音乐/项目/更多）
+        mnav = []
+        for pg, key, ic in (("index", "nav.home", "i-home"), ("videos", "nav.videos", "i-play"),
+                            ("music", "nav.music", "i-music"), ("projects", "nav.projects", "i-grid")):
+            on = pg == page
+            mnav.append(
+                '<a class="mnav-item%s" href="%s"%s>'
+                '<svg class="ic ic-line%s" viewBox="0 0 24 24" aria-hidden="true"><use href="#%s"></use></svg>'
+                '<span>%s</span></a>'
+                % (" on" if on else "", self.url(pg), ' aria-current="page"' if on else "",
+                   " thin" if ic == "i-music" else "", ic, esc(self.t(key))))
+        more_on = page in ("articles", "stats", "about", "search")
+        mnav.append(
+            '<button class="mnav-item%s" id="mnav-more" type="button" aria-expanded="false" '
+            'aria-controls="mdrawer" aria-label="%s">'
+            '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menu"></use></svg>'
+            '<span>%s</span></button>'
+            % (" on" if more_on else "", esc(self.t("a11y.menu")), esc(self.t("nav.more"))))
+
+        draw_links = []
+        for idx, pg in enumerate(("articles", "stats", "about", "search")):
+            on = pg == page
+            draw_links.append(
+                '<a class="mdrawer-link%s" href="%s"%s><span class="mnum">%02d</span>'
+                '<span class="mlabel">%s</span></a>'
+                % (" on" if on else "", self.url(pg), ' aria-current="page"' if on else "",
+                   idx + 1, esc(self.t("nav.%s" % pg))))
+
         status = []
-        for p, s in (self.snap.get("platformStatus") or {}).items():
-            cls = "pstat" if s.get("ok") else "pstat stale"
+        for p2, st in (self.snap.get("platformStatus") or {}).items():
+            cls = "pstat" if st.get("ok") else "pstat stale"
             status.append('<span class="%s"><i></i>%s %s · %s</span>'
-                          % (cls, esc(PLATFORM_SHORT.get(p, p)),
-                             esc(self.t("status.ok") if s.get("ok") else self.t("status.stale")),
-                             esc(str(s.get("itemCount")))))
+                          % (cls, esc(PLATFORM_SHORT.get(p2, p2)),
+                             esc(self.t("status.ok") if st.get("ok") else self.t("status.stale")),
+                             esc(str(st.get("itemCount")))))
 
         # 分享卡片与规范链接：og:image 必须是绝对地址，所以要用 site.url
         base = (self.cfg["site"].get("url") or "").rstrip("/")
@@ -562,8 +616,14 @@ class Builder:
         og_url = ("%s/%s" % (base, og_rel)) if base else og_rel
         page_path = "" if page == "index" else page + ".html"
         canon = ("%s/%s%s" % (base, (self.sub + "/") if self.sub else "", page_path)) if base else ""
-        alts = "".join('<link rel="alternate" hreflang="%s" href="%s/%s%s">'
-                       % (code, base, (sub + "/") if sub else "", page_path) for code, _, sub in LOCALES) if base else ""
+        alts = ""
+        if base:
+            for code, _, sub in LOCALES:
+                alts += ('<link rel="alternate" hreflang="%s" href="%s/%s%s">'
+                         % (code, base, (sub + "/") if sub else "", page_path))
+            alts += '<link rel="alternate" hreflang="x-default" href="%s/%s">' % (base, page_path)
+        og_alts = "".join('<meta property="og:locale:alternate" content="%s">\n' % OG_LOCALE.get(code, "zh_CN")
+                          for code, _, _ in LOCALES if code != self.locale)
 
         # 首访语言自动判断：只注入到「根路径」（简中首页），避免用户手动进入某语言页后被弹走
         detect = ""
@@ -602,25 +662,43 @@ class Builder:
             font_preload = ('<link rel="preload" href="%sassets/fonts/lxgw-wenkai-content.woff2?v=%s" '
                             'as="font" type="font/woff2" crossorigin>') % (self.prefix, _fv)
 
+        brand_raw = self.t("site.name")
+        brand_sub = ('<span class="brand-sub" lang="en" aria-hidden="true">XUEYING STATION</span>'
+                     if brand_raw == "雪螢ノ駅"
+                     else '<span class="brand-sub" lang="ja" aria-hidden="true">雪螢ノ駅</span>')
+        year_now = time.strftime("%Y")
+
         return SHELL % {
             "font_preload": font_preload, "icon_sprite": icon_sprite(),
             "lang": esc(self.locale), "prefix": self.prefix, "title": esc(title),
             "asset_v": asset_v, "build_id": build_id,
-            "desc": esc(self.t("site.desc")), "brand": esc(self.t("site.name")),
+            "desc": esc(self.t("site.desc")), "brand": esc(brand_raw), "brand_sub": brand_sub,
+            "tagline": esc(self.t("site.tagline")),
             "nav": nav, "lang_btn": esc(self.t("lang.current")),
             "lang_menu": "".join(lang_items), "search_url": self.url("search"),
             "home": self.url("index"), "body": body, "detect": detect,
             "head_extra": head_extra,
             "og_url": esc(og_url), "canonical": esc(canon), "alt_links": alts,
+            "og_locale": OG_LOCALE.get(self.locale, "zh_CN"), "og_alt_links": og_alts,
             "site_url": esc(base), "locale": esc(self.locale), "page_key": esc(page),
             "player_cfg": player_cfg,
-            "bgm_wu": json.dumps([i["nativeId"].replace("song","") for i in self.wuyue_music_items(20)], ensure_ascii=False),
-            "footer_updated": esc("%s %s" % (self.t("footer.updated"),
-                                             fmt_date(self.snap.get("generatedAt")))),
-            "footer_note": esc(self.t("footer.generated") + " · build " + build_id), "footer_status": "".join(status),
+            "bgm_wu": json.dumps([i["nativeId"].replace("song", "") for i in self.wuyue_music_items(20)], ensure_ascii=False),
+            "footer_copyright": esc(self.t("footer.copyright").replace("{year}", year_now)),
+            "footer_updated_label": esc(self.t("footer.updated")),
+            "footer_updated_val": esc(fmt_date(self.snap.get("generatedAt"))),
+            "footer_status_label": esc(self.t("footer.status")),
+            "footer_note": esc(self.t("footer.generated") + " · build " + build_id),
+            "footer_status": "".join(status),
+            "footer_share": esc(self.t("footer.share")),
+            "search_label": esc(self.t("nav.search")), "bgm_label": esc(self.t("bgm.label")),
+            "lang_label": esc(self.t("lang.label")),
+            "a11y_skip": esc(self.t("a11y.skip")), "a11y_menu": esc(self.t("a11y.menu")),
+            "a11y_close": esc(self.t("a11y.close")),
+            "mnav": "".join(mnav), "mlang": "".join(mlang_items), "draw_links": "".join(draw_links),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
                                     separators=(",", ":")),
         }
+
 
     # ---------- 各页正文 ----------
     def hero(self):
@@ -1216,6 +1294,9 @@ SHELL = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f6ef">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index,follow">
 %(detect)s
 <title>%(title)s</title>
 <meta name="description" content="%(desc)s">
@@ -1226,54 +1307,106 @@ SHELL = """<!DOCTYPE html>
 <meta property="og:image" content="%(og_url)s">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:locale" content="%(locale)s">
-<meta property="og:url" content="%(canonical)s">
+<meta property="og:locale" content="%(og_locale)s">
+%(og_alt_links)s<meta property="og:url" content="%(canonical)s">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="%(title)s">
 <meta name="twitter:description" content="%(desc)s">
 <meta name="twitter:image" content="%(og_url)s">
 <link rel="canonical" href="%(canonical)s">
 %(alt_links)s
-<link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Ccircle cx='16' cy='16' r='13' fill='%%232980b9'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%233fb6a8'/%%3E%%3C/svg%%3E">
+<link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Crect width='32' height='32' rx='7' fill='%%23f8f6ef'/%%3E%%3Ccircle cx='16' cy='16' r='11' fill='%%23132f39'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%232e9d92'/%%3E%%3Ccircle cx='10.5' cy='21.5' r='2.2' fill='%%23ae392b'/%%3E%%3C/svg%%3E">
 %(font_preload)s
 <link rel="stylesheet" href="%(prefix)sassets/css/main.css?v=%(asset_v)s">
 %(head_extra)s
 </head>
 <body>
 %(icon_sprite)s
+<a class="skip-link" href="#main">%(a11y_skip)s</a>
 <div class="loadbar" id="loadbar"><span></span></div>
 
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="brand" href="%(home)s"><span class="brand-dot"></span>%(brand)s</a>
-    <nav class="nav">%(nav)s</nav>
-    <a class="icon-btn" href="%(search_url)s" aria-label="search">
-      <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
+    <a class="brand" href="%(home)s" aria-label="%(brand)s">
+      <span class="brand-seal" aria-hidden="true">雪</span>
+      <span class="brand-text">
+        <span class="brand-name">%(brand)s</span>
+        %(brand_sub)s
+      </span>
     </a>
-    <button class="icon-btn bgm-btn" id="bgm-btn" type="button" title="BGM">
-      <svg class="ic ic-line thin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-music"></use></svg>
-    </button>
-    <div class="lang">
-      <button class="lang-btn" id="lang-btn">
-        <svg class="ic ic-line thin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"></use></svg>
-        <span>%(lang_btn)s</span>
+    <nav class="nav" aria-label="%(brand)s">%(nav)s</nav>
+    <div class="top-actions">
+      <a class="icon-btn" href="%(search_url)s" aria-label="%(search_label)s">
+        <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
+      </a>
+      <button class="icon-btn bgm-btn" id="bgm-btn" type="button" title="BGM" aria-label="%(bgm_label)s">
+        <svg class="ic ic-line thin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-music"></use></svg>
       </button>
-      <div class="lang-menu" id="lang-menu">%(lang_menu)s</div>
+      <div class="lang">
+        <button class="lang-btn" id="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="%(lang_label)s">
+          <svg class="ic ic-line thin" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"></use></svg>
+          <span class="lang-btn-text">%(lang_btn)s</span>
+          <svg class="ic ic-line lang-caret" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+        </button>
+        <div class="lang-menu" id="lang-menu" role="menu">
+          <span class="lang-bubble" aria-hidden="true"></span>
+          %(lang_menu)s
+        </div>
+      </div>
     </div>
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
 %(body)s
 </main>
 
-<footer>
-  <div class="wrap foot-in">
-    <span>%(footer_updated)s</span>
-    <span>%(footer_note)s</span>
-    <div class="foot-status">%(footer_status)s</div>
+<footer class="footer">
+  <div class="wrap foot-grid">
+    <div class="foot-col foot-brand">
+      <div class="foot-sign">
+        <span class="brand-seal small" aria-hidden="true">雪</span>
+        <span class="foot-name">%(brand)s</span>
+      </div>
+      <p class="foot-tag">%(tagline)s</p>
+      <p class="foot-copy">%(footer_copyright)s</p>
+    </div>
+    <div class="foot-col foot-meta">
+      <span class="foot-label">%(footer_updated_label)s</span>
+      <span class="foot-val">%(footer_updated_val)s</span>
+      <span class="foot-label">%(footer_status_label)s</span>
+      <div class="foot-status">%(footer_status)s</div>
+    </div>
+    <div class="foot-col foot-act">
+      <button class="foot-share" id="foot-share" type="button">
+        <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share"></use></svg>
+        <span>%(footer_share)s</span>
+      </button>
+      <p class="foot-build">%(footer_note)s</p>
+    </div>
   </div>
 </footer>
+
+<nav class="mnav" aria-label="%(brand)s">
+  <div class="mnav-in">%(mnav)s</div>
+</nav>
+
+<div class="mdrawer" id="mdrawer" aria-hidden="true">
+  <div class="mdrawer-mask" data-mdrawer-close></div>
+  <div class="mdrawer-sheet" role="dialog" aria-modal="true" aria-label="%(a11y_menu)s">
+    <div class="mdrawer-head">
+      <span class="mdrawer-title"><span class="brand-seal small" aria-hidden="true">雪</span>%(brand)s</span>
+      <button class="mdrawer-x" id="mdrawer-close" type="button" aria-label="%(a11y_close)s">
+        <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="mdrawer-grid">%(draw_links)s</div>
+    <div class="mdrawer-langs">
+      <span class="foot-label">%(lang_label)s</span>
+      <div class="mlang-row">%(mlang)s</div>
+    </div>
+  </div>
+</div>
 
 <div class="modal-mask" id="modal">
   <div class="modal" role="dialog" aria-modal="true">
@@ -1343,6 +1476,7 @@ SHELL = """<!DOCTYPE html>
 <!-- 进入页面时询问是否播放 BGM（文案走页面语言的 i18n） -->
 <div class="ask-bgm" id="ask-bgm" role="dialog" aria-modal="false">
   <div class="abk-box">
+    <span class="abk-mark" aria-hidden="true"><svg class="ic ic-line thin" viewBox="0 0 24 24"><use href="#i-music"></use></svg></span>
     <span class="abk-text" id="ask-bgm-text"></span>
     <div class="abk-btns">
       <button class="abk-btn primary" id="ask-bgm-yes" type="button"></button>
@@ -1395,6 +1529,7 @@ def icon_sprite():
 DETECT_SCRIPT = """<script>(function(){
 var REGIONS=%(regions)s, GEOIP=%(geoip)s, DEFAULT=%(default)s;
 var SUB={"zh-CN":"","zh-TW":"zh-TW/","en":"en/","ja":"ja/"};
+var CANON={"zh-cn":"zh-CN","zh-tw":"zh-TW","en":"en","ja":"ja"};
 var HERE="zh-CN";
 // 「用户手选」才算数：只有点过语言菜单才会同时写下 sys-locale-pick。
 // 旧版本、或别处只写过 sys-locale 而没有 pick 标记的，一律当没手选 —— 否则那个值会把
@@ -1413,11 +1548,11 @@ function go(target){
 try{
   document.addEventListener("click",function(ev){
     var el=ev.target;
-    var a=el&&el.closest?el.closest(".lang-item"):null;
+    var a=el&&el.closest?el.closest(".lang-item,[data-mlang]"):null;
     if(!a)return;
-    var hl=String(a.getAttribute("hreflang")||"").toLowerCase();
+    var hl=String(a.getAttribute("hreflang")||a.getAttribute("data-mlang")||"").toLowerCase();
     if(hl==="auto"){ev.preventDefault();forget();location.reload();return;}
-    if(hl in SUB)remember(hl);
+    if(CANON[hl])remember(CANON[hl]);
   },true);
 }catch(e){}
 var pick=saved();

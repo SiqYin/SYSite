@@ -40,6 +40,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Content 1981 字 / 457KB、Lyrics 1816 字 / 422KB、Ext 13 片约 7.0MB（覆盖 30249+ 码位）；新 UI 文案（含「メニュー」等）已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -73,7 +74,7 @@
 ## 6. 图标系统
 
 - 单一来源：`src/assets/img/icons.svg`（24×24，仅几何、不带填充/描边），由 `build_site.py` 的 `icon_sprite()` **内联注入每个页面 `<body>` 顶部**（`.icon-sprite` 隐藏）。
-- 现有 15 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power`。
+- 现有 20 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share`。
 - 引用：`<svg class="ic ic-fill|ic-line [thin|ic-sm]" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-name"></use></svg>`。
   - `ic-fill`：实心图标（播放/暂停/音量/前后曲/播放 hover 提示），填充继承 `currentColor`，旧上下文 CSS（`.op-btn svg`、`.play-hint svg` 等）仍可覆盖；
   - `ic-line`：线稿（搜索/音乐/语言/箭头/勾选/外链/电源），默认描边 2，`thin` 为 1.8；
@@ -110,16 +111,30 @@ py -3 scripts/qa/check_static.py      # 32 页 / i18n 四语键 / 本地引用 /
 py -3 scripts/qa/check_fonts.py       # 三层 CJK + 拉丁字体声明/覆盖/首屏 preload
 py -3 scripts/qa/screens.py --out "D:\项目上下文归档\2026-12-28 雪萤小驿\截图\batchN" --marker bN
 py -3 scripts/qa/states.py --out "D:\项目上下文归档\2026-12-28 雪萤小驿\截图\batchN\states" --locales zh-CN,en --marker bN
+py -3 scripts/qa/test_detect.py      # DETECT_SCRIPT 16 场景（需 node）
+py -3 scripts/qa/shell_audit.py --out "D:\...\截图\batchN\viewports"  # 四语×5 宽度 + 交互/触控/持久化审计
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
 - 截图 QA 为全新浏览器上下文：默认先出现 BGM 进站询问；`screens.py` 会先记录静态 64 张（8 页×4 语×桌面/移动），`states.py` 再采集交互态（BGM 询问/播放器/分享卡/BGM 面板/视频弹窗/搜索）。
+
+## 9.1 全局外壳规范（Batch 2 固化）
+
+- **顶栏**：高 70px（移动 62px），半透明纸底 `rgba(248,246,239,.86)` + 16px blur，滚动后加深并用细线分隔；wordmark = 朱红方印「雪」（34px，移动 28–30px）+ 本地化站名 + 小号 `雪螢ノ駅`（日文页显示 `XUEYING STATION`）；导航细字（13.5px，字距 .08em），当前项底部朱红 1.5px 短线（hover 半展）；右侧搜索 / BGM / 语言三个控件（桌面 38px 圆形/胶囊；≤900px 全部 44×44 触控）。
+- **语言切换**：桌面下拉气泡卡片（222px，圆角 16px，`--shadow-pop`），内含四语链接 + 「自动」，右侧 `ZH-CN/ZH-TW/EN/JA/AUTO` 标签；高亮 `.lang-bubble` 按 `offsetTop/offsetHeight` 滑行（180/300ms，不受开合缩放影响），hover/focus 跟随、移出回到当前项；`aria-expanded` 同步；点击写入规范大小写 `sys-locale`（zh-TW 等）与 `sys-locale-pick=1`；「自动」清除两键并回根路径。移动端语言胶囊在抽屉内（`data-mlang` 共用同一逻辑）。
+- **移动导航**：≤900px 隐藏桌面导航，固定底部 `mnav`（首页/视频/音乐/项目/更多，5 等分，高 56px ≥44px 触控），当前项朱红；「更多」打开底部抽屉 `#mdrawer`：文集/统计/关于/搜索编号链接 + 四语胶囊；打开锁滚动、焦点入内、Tab 循环、Esc/遮罩关闭并回焦；body 预留底部 56px+safe-area。
+- **BGM 询问**：改为左下（移动在底栏上方 12px 边距）轻量气泡 `#ask-bgm`（430px 上限、圆角 16px、带音乐圆标与两按钮），不遮顶栏/导航，15 秒无操作自动收起（原逻辑不变）。
+- **页脚**：三列编辑排版 `1.35fr / 1fr / .9fr`：① 朱印 + 站名 + tagline + 版权（`© {year} ...`）；② 数据更新时间 + 数据源状态胶囊（`.pstat` 青/金点）；③ 「分享本站」胶囊按钮（复制当前 URL + toast）+ 构建版本行。≤900px 2 列（品牌跨列），≤600px 单列堆叠。
+- **公共**：`.skip-link` 首个 Tab 可聚焦（顶部 12px 墨青胶囊，跳 `#main`）；`<main id="main" tabindex="-1">`；toast 改墨青胶囊；全局 `:focus-visible` 萤火青环；全站旧 `--blue-*` 等兼容令牌映射到墨纸/墨青新色板，纸底与纸纹氛围由 `body::before` 统一。
+- **HEAD/SEO（Batch 2 扩充）**：`meta theme-color=#f8f6ef`、`color-scheme=light`、`robots=index,follow`；`og:locale` 用 `zh_CN/zh_TW/en_US/ja_JP` 并输出 `og:locale:alternate`；hreflang 增加 `x-default`；新 favicon（纸/墨青/萤火/朱红）；保留 canonical / OG / Twitter / preload Content 字体 / `main.css?v=<hash>`。
+- **新增四语 i18n 键（7 个 × 4 语，`scripts/qa/check_static.py` 校验一致）**：`nav.more`、`a11y.skip`、`a11y.menu`、`a11y.close`、`footer.copyright`、`footer.share`、`footer.copied`。
 
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
 | --- | --- | --- |
 | Batch 1 | ✅ | tokens/base 拆分、拉丁字体内嵌、图标 sprite、hero 白名单、字体 preload、motion 原语、本文件 |
-| Batch 2+ | 待办 | 全局外壳/首页/音乐·播放器/视频/文集项目/统计关于/搜索弹层/工程拆分/审计 |
+| Batch 2 | ✅ | 全局外壳：纸底主题、顶栏/wordmark/导航底线、语言滑行气泡、BGM 底部气泡、移动底栏/抽屉、页脚三列、分享本站、skip-link/toast、HEAD 扩充、字体 v1.530 |
+| Batch 3+ | 待办 | 首页/音乐·播放器/视频/文集项目/统计关于/搜索弹层/工程拆分/审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

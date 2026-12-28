@@ -1,1 +1,18 @@
-/* components.css — 通用组件：按钮/胶囊气泡、卡片、表格、表单、标签、分段控件、提示（Batch 2 起写入）。 */
+/* components.css — 通用组件（Batch 2 起写入） */
+
+/* 轻提示：墨青胶囊 + 纸白字（覆盖 legacy 旧样式） */
+.toast {
+  background: var(--c-ink);
+  color: var(--c-paper-2);
+  border: 1px solid rgba(251, 250, 245, .10);
+  font-family: var(--font-cjk);
+  font-size: 13px;
+  letter-spacing: .02em;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pop);
+  z-index: 400;
+}
+
+/* 顶部加载条：墨青 → 萤火青 */
+.loadbar span { background: linear-gradient(90deg, var(--c-ink-2), var(--c-firefly)); }

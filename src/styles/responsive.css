@@ -1,1 +1,70 @@
-/* responsive.css — 断点汇总：≤1280 / ≤1024 / ≤760 / ≤480 的布局收敛与四语高度一致性（Batch 2–10 写入）。 */
+/* responsive.css — 断点汇总（Batch 2 起写入） */
+
+/* 桌面较窄：收紧导航字距与内边距 */
+@media (max-width: 1180px) {
+  .nav a { padding: 0 9px; font-size: 13px; letter-spacing: .04em; }
+  .nav a::after { left: 9px; right: 9px; }
+  .brand-name { font-size: 17px; }
+}
+
+/* 平板 / 手机：桌面导航收起，启用底部导航 */
+@media (max-width: 900px) {
+  :root { --header-h: 62px; }
+  .nav { display: none; }
+  .mnav { display: block; }
+  body { padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+
+  .top-actions { gap: 6px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .lang-btn { height: 44px; min-width: 44px; padding: 0 10px; }
+  .lang-btn-text { display: none; }
+  .lang-caret { width: 14px !important; height: 14px !important; }
+
+  .ask-bgm {
+    left: 12px;
+    right: 12px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+  .toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+  .foot-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .foot-brand { grid-column: 1 / -1; }
+}
+
+/* 手机 */
+@media (max-width: 600px) {
+  .topbar-in { padding-left: 16px; padding-right: 16px; gap: 10px; }
+  .brand-seal { width: 30px; height: 30px; font-size: 17px; }
+  .brand { flex: 1 1 auto; min-width: 0; gap: 8px; }
+  .brand-text { min-width: 0; overflow: hidden; }
+  .brand-name { font-size: 15.5px; letter-spacing: .1em; white-space: normal; overflow-wrap: anywhere; line-height: 1.12; }
+  .brand-sub { font-size: 8.5px; letter-spacing: .14em; }
+  .top-actions { gap: 5px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .lang-btn { width: 44px; padding: 0; justify-content: center; }
+  .lang-caret { display: none; }
+
+  .lang-menu { right: -2px; min-width: 208px; }
+  .footer { margin-top: 52px; padding: 32px 0 calc(34px + env(safe-area-inset-bottom, 0px)); }
+  .foot-grid { grid-template-columns: 1fr; gap: 24px; padding-left: 18px; padding-right: 18px; }
+  .foot-brand { grid-column: auto; }
+  .foot-name { font-size: 19px; }
+}
+
+/* 极窄 320px：进一步收紧，避免横向溢出 */
+@media (max-width: 360px) {
+  .topbar-in { padding-left: 12px; padding-right: 12px; gap: 6px; }
+  .brand-name { font-size: 14px; letter-spacing: .05em; max-width: 5.8em; }
+  .brand-sub { display: none; }
+  .brand-seal { width: 28px; height: 28px; font-size: 16px; }
+  .top-actions { gap: 4px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .lang-btn { width: 44px; height: 44px; }
+  .mnav-item { font-size: 10px; }
+}
+
+/* 减动效：气泡滑行与抽屉过渡改为即时（JS 亦读取该偏好） */
+@media (prefers-reduced-motion: reduce) {
+  .lang-bubble, .lang-menu, .ask-bgm, .mdrawer, .mdrawer-sheet, .skip-link { transition: none !important; }
+}

@@ -167,8 +167,15 @@
   "bgm.askYes": "好的，播放",
   "bgm.askNo": "不用了",
   "bgm.playing": "正在播放背景音乐",
-"player.lyricTrans": "翻译歌词",
+  "player.lyricTrans": "翻译歌词",
   "feat.latest": "最新投稿优先",
   "feat.pinned": "GitHub 置顶",
-  "feat.pullAll": "向下拉可查看全部 {n} 个"
+  "feat.pullAll": "向下拉可查看全部 {n} 个",
+  "nav.more": "更多",
+  "a11y.skip": "跳到主要内容",
+  "a11y.menu": "菜单",
+  "a11y.close": "关闭",
+  "footer.copyright": "© {year} 雪萤 SiqYin · 作品版权归原作者所有",
+  "footer.share": "分享本站",
+  "footer.copied": "链接已复制"
 }

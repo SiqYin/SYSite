@@ -1238,39 +1238,172 @@
      每种语言是一份独立页面，菜单项就是普通链接。
      点击时把选择写进 localStorage —— 这样根路径的语言自动判断会尊重用户的手动选择，
      不会出现「选了简体又被自动弹回日文」这种来回跳。 */
+  function reducedMotion() {
+    try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+    catch (e) { return false; }
+  }
+  function localeRoot() {
+    return location.pathname.replace(/\/(zh-TW|en|ja)\//, "/").replace(/[^\/]*$/, "") || "/";
+  }
+  function rememberLocale(code) {
+    try {
+      if (code) {
+        localStorage.setItem("sys-locale", code);
+        localStorage.setItem("sys-locale-pick", "1");
+      }
+    } catch (e) {}
+  }
+
   function bindLang() {
     var btn = document.getElementById("lang-btn");
     var menu = document.getElementById("lang-menu");
     if (!btn || !menu) return;
     var items = menu.querySelectorAll(".lang-item");
+    var bubble = menu.querySelector(".lang-bubble");
+    var active = menu.querySelector(".lang-item.is-active") || items[0];
+
+    function moveBubble(el, instant) {
+      if (!bubble || !el) return;
+      // 用 offsetTop/offsetHeight（不受菜单开合 scale 过渡影响），避免量到动画中间值
+      var top = el.offsetTop, h = el.offsetHeight;
+      if (!h) return;
+      var snap = instant || reducedMotion();
+      if (snap) bubble.style.transition = "none";
+      bubble.style.height = h + "px";
+      bubble.style.transform = "translateY(" + top + "px)";
+      menu.classList.add("has-bubble");
+      if (snap) {
+        requestAnimationFrame(function () { bubble.style.transition = ""; });
+      }
+    }
+    function openMenu() {
+      menu.classList.add("open");
+      btn.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(function () { moveBubble(active, true); });
+    }
+    function closeMenu() {
+      if (!menu.classList.contains("open")) return;
+      menu.classList.remove("open");
+      btn.setAttribute("aria-expanded", "false");
+    }
+
     for (var i = 0; i < items.length; i++) {
       items[i].addEventListener("click", function (e) {
-        var code = this.getAttribute("hreflang");
+        var raw = this.getAttribute("hreflang") || this.getAttribute("data-mlang") || "";
         // 「自动」：清掉手选，回到根路径按网络位置重新判断。
-        // 放在这里而不是判定脚本里 —— 判定脚本只在根页面注入，在日文/英文页上点它是无效的。
-        if (code === "auto") {
+        if (raw.toLowerCase() === "auto") {
           e.preventDefault();
           try {
             localStorage.removeItem("sys-locale");
             localStorage.removeItem("sys-locale-pick");
           } catch (err) {}
-          var root = location.pathname.replace(/\/(zh-TW|en|ja)\//, "/").replace(/[^\/]*$/, "");
-          location.href = root || "/";
+          location.href = localeRoot();
           return;
         }
         // 只有「用户主动点」才算数：同时写下 pick 标记，首访语言判断才认这个选择。
-        try {
-          if (code) {
-            localStorage.setItem("sys-locale", code);
-            localStorage.setItem("sys-locale-pick", "1");
-          }
-        } catch (err) {}
+        // 注意保留 hreflang 原始大小写（zh-TW），DETECT_SCRIPT 的 SUB 键区分大小写。
+        rememberLocale(raw);
+      });
+      items[i].addEventListener("pointerenter", function () { moveBubble(this); });
+      items[i].addEventListener("focus", function () { moveBubble(this); });
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (menu.classList.contains("open")) closeMenu(); else openMenu();
+    });
+    menu.addEventListener("click", function (e) { e.stopPropagation(); });
+    menu.addEventListener("pointerleave", function () { moveBubble(active); });
+    document.addEventListener("click", function () { closeMenu(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.classList.contains("open")) {
+        closeMenu();
+        if (btn.focus) btn.focus();
+      }
+    });
+    window.addEventListener("resize", function () {
+      if (menu.classList.contains("open")) moveBubble(active, true);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (menu.classList.contains("open")) moveBubble(active, true);
       });
     }
-    btn.addEventListener("click", function (e) { e.stopPropagation(); menu.classList.toggle("open"); });
-    menu.addEventListener("click", function (e) { e.stopPropagation(); });
-    document.addEventListener("click", function () { menu.classList.remove("open"); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu.classList.remove("open"); });
+  }
+
+  /* ==================== 移动端底部导航 / “更多”抽屉 ==================== */
+  function bindMobileNav() {
+    var more = document.getElementById("mnav-more");
+    var drawer = document.getElementById("mdrawer");
+    if (!more || !drawer) return;
+    var closeBtn = document.getElementById("mdrawer-close");
+    var prevFocus = null;
+    function setLock(on) {
+      document.documentElement.classList.toggle("drawer-open", on);
+      document.body.classList.toggle("drawer-open", on);
+    }
+    function focusables() {
+      return drawer.querySelectorAll('a[href], button:not([disabled])');
+    }
+    function openDrawer() {
+      prevFocus = document.activeElement;
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+      more.setAttribute("aria-expanded", "true");
+      setLock(true);
+      if (closeBtn && closeBtn.focus) closeBtn.focus();
+    }
+    function closeDrawer() {
+      if (!drawer.classList.contains("open")) return;
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+      more.setAttribute("aria-expanded", "false");
+      setLock(false);
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+    }
+    more.addEventListener("click", openDrawer);
+    if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+    drawer.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("[data-mdrawer-close]")) closeDrawer();
+    });
+    var langs = drawer.querySelectorAll("[data-mlang]");
+    for (var i = 0; i < langs.length; i++) {
+      langs[i].addEventListener("click", function (e) {
+        var raw = this.getAttribute("data-mlang") || "";
+        if (raw.toLowerCase() === "auto") {
+          e.preventDefault();
+          try {
+            localStorage.removeItem("sys-locale");
+            localStorage.removeItem("sys-locale-pick");
+          } catch (err) {}
+          location.href = localeRoot();
+          return;
+        }
+        rememberLocale(raw);
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (!drawer.classList.contains("open")) return;
+      if (e.key === "Escape") { e.preventDefault(); closeDrawer(); return; }
+      if (e.key === "Tab") {
+        var list = focusables();
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 900) closeDrawer();
+    });
+  }
+
+  /* ==================== 页脚：分享本站链接 ==================== */
+  function bindFooterShare() {
+    var btn = document.getElementById("foot-share");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      copyToClipboard(location.href.split("#")[0], t("footer.copied"));
+    });
   }
 
   /* ==================== 站内搜索 ==================== */
@@ -2473,6 +2606,8 @@
     bindViewSwitch();
     bindSort();
     bindLang();
+    bindMobileNav();
+    bindFooterShare();
     bindSearch();
     bindRise();
     bindTopbar();

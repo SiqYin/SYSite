@@ -167,8 +167,15 @@
   "bgm.askYes": "Yes, play it",
   "bgm.askNo": "No, thanks",
   "bgm.playing": "Background music is playing",
-"player.lyricTrans": "Translate lyrics",
+  "player.lyricTrans": "Translate lyrics",
   "feat.latest": "Newest first",
   "feat.pinned": "Pinned on GitHub",
-  "feat.pullAll": "Scroll down for all {n}"
+  "feat.pullAll": "Scroll down for all {n}",
+  "nav.more": "More",
+  "a11y.skip": "Skip to main content",
+  "a11y.menu": "Menu",
+  "a11y.close": "Close",
+  "footer.copyright": "© {year} SiqYin · All works belong to their original authors",
+  "footer.share": "Share this site",
+  "footer.copied": "Link copied"
 }

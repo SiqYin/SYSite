@@ -167,8 +167,15 @@
   "bgm.askYes": "はい、再生",
   "bgm.askNo": "いいえ",
   "bgm.playing": "BGM を再生中",
-"player.lyricTrans": "翻訳歌詞",
+  "player.lyricTrans": "翻訳歌詞",
   "feat.latest": "新着順",
   "feat.pinned": "GitHubでピン留め",
-  "feat.pullAll": "下にスクロールで全 {n} 件"
+  "feat.pullAll": "下にスクロールで全 {n} 件",
+  "nav.more": "その他",
+  "a11y.skip": "メイン内容へスキップ",
+  "a11y.menu": "メニュー",
+  "a11y.close": "閉じる",
+  "footer.copyright": "© {year} 雪螢SiqYin · 各作品の権利は原作者に帰属します",
+  "footer.share": "このサイトを共有",
+  "footer.copied": "リンクをコピーしました"
 }

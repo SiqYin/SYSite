@@ -107,50 +107,42 @@
   --t-mid: var(--dur-mid) var(--ease);
   --t-slow: var(--dur-slow) var(--ease);
 
-  /* ---------- 旧版兼容令牌（迁移期保留，色彩语义与旧版一致；Batch 3+ 逐步替换） ---------- */
+  /* ---------- 旧版兼容令牌（Batch 2 起映射到墨纸/墨青主题；供 legacy.css 迁移期使用，数值语义同旧版） ---------- */
+  --blue-900: #132f39;
+  --blue-800: #164c58;
+  --blue-700: #1a5b67;
+  --blue-600: #1f6b77;
+  --blue-500: #2e9d92;
+  --blue-400: #6fb8ae;
+  --blue-300: #a3c9c3;
+  --blue-200: #cddfdb;
+  --blue-100: #e6efec;
+  --blue-50:  #f1f5f1;
 
-  /* 蓝色阶 */
-  --blue-900: #0f2f47;
-  --blue-800: #1a5276;
-  --blue-700: #1d6fa5;
-  --blue-600: #2980b9;
-  --blue-500: #3f97cf;
-  --blue-400: #6fb2dc;
-  --blue-300: #a3c1d9;
-  --blue-200: #c8dae8;
-  --blue-100: #e3eef8;
-  --blue-50:  #f2f8fd;
+  --ink:      #132f39;
+  --ink-soft: #334f54;
+  --muted:    #526568;
+  --faint:    #82918f;
 
-  /* 文本 */
-  --ink:      #1a2a3a;
-  --ink-soft: #3d5871;
-  --muted:    #5b7f9e;
-  --faint:    #7a99b5;
+  --surface:  #fbfaf5;
+  --surface-2:#f5f3ea;
+  --bg:       #f8f6ef;
+  --line:     rgba(21, 60, 67, .17);
+  --line-soft:rgba(21, 60, 67, .09);
 
-  /* 面 */
-  --surface:  #ffffff;
-  --surface-2:#f8fbfe;
-  --bg:       #f4f9fd;
-  --line:     #dce8f3;
-  --line-soft:#eaf2f9;
+  --accent:   #ae392b;
+  --danger:   #ae392b;
 
-  --accent:   #3fb6a8;   /* 萤火的一点青绿，仅做点缀 */
-  --danger:   #c0392b;
-
-  /* 形状与动效 */
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 28px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
   --r-pill: 999px;
 
-  --shadow-1: 0 2px 10px rgba(26, 82, 118, .06);
-  --shadow-2: 0 8px 26px rgba(26, 82, 118, .10);
-  --shadow-3: 0 18px 50px rgba(15, 47, 71, .18);
+  --shadow-1: 0 1px 0 rgba(19, 47, 57, .04), 0 6px 18px rgba(19, 47, 57, .06);
+  --shadow-2: 0 10px 30px rgba(19, 47, 57, .10);
+  --shadow-3: 0 22px 60px rgba(19, 47, 57, .22);
 
-
-  /* 逐字回退：Content（首屏用字）→ Lyrics（歌词/检索用字）→ Ext（其余全部汉字）
-     三层都带霞鹜文楷字形，浏览器只下载「真的渲染到了」的那一层。 */
   --font: "LXGW WenKai Content", "LXGW WenKai Lyrics", "LXGW WenKai Ext",
           "Noto Sans SC", system-ui, -apple-system, "Segoe UI",
           "PingFang SC", "Microsoft YaHei", sans-serif;
