@@ -2,9 +2,9 @@
 
 /* 轻提示：墨青胶囊 + 纸白字（覆盖 legacy 旧样式） */
 .toast {
-  background: var(--c-ink);
-  color: var(--c-paper-2);
-  border: 1px solid rgba(251, 250, 245, .10);
+  background: var(--c-accent-deep);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, .14);
   font-family: var(--font-cjk);
   font-size: 13px;
   letter-spacing: .02em;
@@ -15,4 +15,4 @@
 }
 
 /* 顶部加载条：墨青 → 萤火青 */
-.loadbar span { background: linear-gradient(90deg, var(--c-ink-2), var(--c-firefly)); }
+.loadbar span { background: linear-gradient(90deg, var(--c-accent), var(--c-firefly)); }

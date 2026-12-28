@@ -222,9 +222,21 @@ def main():
                 issues.append({"kind": "featured-exc", "error": str(exc)})
 
             # ---------- 4) Folio：按钮 / Tab / 键盘 / 触摸滑动 / 点击播放 / 自动轮播 / 减动效 ----------
+            # 独立新页面并先 hover 暂停自动轮播，避免前面精选测试耗时导致 6s 定时器抢跑
+            pg.close()
+            ctx.close()
+            ctx = new_ctx(b, "zh-CN")
+            pg = ctx.new_page()
+            pg.goto(base + "index.html", wait_until="networkidle", timeout=45000)
+            pg.wait_for_timeout(450)
+            if pg.locator("#ask-bgm.open").count():
+                pg.click("#ask-bgm-no")
+                pg.wait_for_timeout(200)
             try:
                 pg.evaluate("document.getElementById('folio').scrollIntoView({block:'center'})")
-                pg.wait_for_timeout(300)
+                pg.wait_for_timeout(250)
+                pg.hover("[data-folio-title]")
+                pg.wait_for_timeout(200)
                 f0 = pg.evaluate("""() => { const r=document.querySelector('[data-folio]'); const a=r.querySelector('.folio-slide.is-active');
                     const pill=r.querySelector('.folio-pill'), tab=r.querySelector('.folio-tab.is-active');
                     const pr=pill.getBoundingClientRect(), tr=tab.getBoundingClientRect();

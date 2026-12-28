@@ -1,39 +1,43 @@
 /* ==========================================================================
-   tokens.css — 雪萤小驿设计系统令牌（墨纸 · 流泡）
+   tokens.css — 雪萤小驿设计系统令牌（晴蓝 · 流泡）
+   配色严格对齐原版小站 / 吴语字音查询站 / 吴语韵图站的 Material You 蓝白体系：
+   冷白底 #f4f9fd、白卡 #ffffff、蓝阶 #2980b9 / #1d6fa5 / #1a5276，
+   萤火青 #3fb6a8 仅作极少量点缀；不使用暖黄纸底与朱红。
    来源与规范见 docs/DESIGN_SYSTEM.md。
    说明：新令牌统一以 --c- / --font- / --step- / --space- / --radius- / --z- 开头；
-   下方「旧版兼容令牌」供迁移期间 legacy.css 使用，Batch 3–8 随页面迁移逐步废弃。
+   下方「旧版兼容令牌」供迁移期间 legacy.css 使用，已恢复原站蓝白数值。
    ========================================================================== */
 
 :root {
-  /* ---------- 色彩：纸 ---------- */
-  --c-paper:        #f8f6ef;
-  --c-paper-2:      #fbfaf5;
-  --c-paper-3:      #efede3;
-  --c-paper-deep:   #e6e2d5;
+  /* ---------- 色彩：冷白底（原站蓝白） ---------- */
+  --c-bg:           #f4f9fd;
+  --c-bg-2:         #f8fbfe;
+  --c-bg-3:         #eaf2f9;
+  --c-bg-deep:      #e3eef8;
 
-  /* ---------- 色彩：墨青 ---------- */
-  --c-ink:          #132f39;
-  --c-ink-2:        #164c58;
-  --c-ink-3:        #526568;
-  --c-ink-soft:     #6d7f82;
-  --c-ink-faint:    #97a5a4;
+  /* ---------- 色彩：墨蓝文字 ---------- */
+  --c-ink:          #1a2a3a;
+  --c-ink-2:        #1a5276;
+  --c-ink-3:        #3d5871;
+  --c-ink-soft:     #5b7f9e;
+  --c-ink-faint:    #7a99b5;
 
-  /* ---------- 色彩：点缀 ---------- */
-  --c-vermilion:    #ae392b;
-  --c-vermilion-2:  #c44d3c;
-  --c-firefly:      #2e9d92;
-  --c-firefly-soft: #a8ddd6;
-  --c-gold:         #b08a4a;
+  /* ---------- 色彩：原站蓝（主点缀；原朱红位置全部改蓝系） ---------- */
+  --c-accent:       #2980b9;
+  --c-accent-2:     #1d6fa5;
+  --c-accent-deep:  #1a5276;
+  --c-firefly:      #3fb6a8;   /* 原站萤火青，仅少量点缀（播放态/正常状态点） */
+  --c-firefly-soft: #c8eae4;
+  --c-gold:         #e0a12c;   /* 仅数据源 stale 状态点（原站同色） */
 
   /* ---------- 细线与面 ---------- */
-  --c-line:         rgba(21, 60, 67, .17);
-  --c-line-soft:    rgba(21, 60, 67, .09);
-  --c-line-strong:  rgba(21, 60, 67, .30);
+  --c-line:         #dce8f3;
+  --c-line-soft:    #eaf2f9;
+  --c-line-strong:  #bdd4e6;
   --c-surface:      #ffffff;
-  --c-surface-2:    #fdfcf8;
-  --c-surface-3:    #f2efe6;
-  --c-ink-wash:     rgba(19, 47, 57, .05);
+  --c-surface-2:    #f8fbfe;
+  --c-surface-3:    #eef6fc;
+  --c-ink-wash:     rgba(41, 128, 185, .06);
 
   /* ---------- 字体 ---------- */
   /* CJK 仍由霞鹜文楷三层（Content → Lyrics → Ext）逐字回退，见 fonts.css */
@@ -55,8 +59,8 @@
   --step-1:  clamp(1.06rem, 1.00rem + .25vw, 1.20rem);
   --step-2:  clamp(1.25rem, 1.14rem + .45vw, 1.50rem);
   --step-3:  clamp(1.50rem, 1.32rem + .78vw, 1.95rem);
-  --step-4:  clamp(1.85rem, 1.55rem + 1.30vw, 2.60rem);
-  --step-5:  clamp(2.25rem, 1.75rem + 2.15vw, 3.40rem);
+  --step-4:  clamp(1.85rem, 1.55rem + 1.30vw, 2.35rem);
+  --step-5:  clamp(2.25rem, 1.75rem + 2.15vw, 3.30rem);
   --step-6:  clamp(2.70rem, 1.95rem + 3.30vw, 4.40rem);
 
   /* ---------- 间距与版心 ---------- */
@@ -82,10 +86,10 @@
   --radius-xl: 18px;
   --radius-pill: 999px;
 
-  /* ---------- 阴影 ---------- */
-  --shadow-paper: 0 1px 0 rgba(19, 47, 57, .04), 0 10px 30px rgba(19, 47, 57, .06);
-  --shadow-card:  0 2px 12px rgba(19, 47, 57, .06), 0 18px 44px rgba(19, 47, 57, .08);
-  --shadow-pop:   0 24px 70px rgba(19, 47, 57, .24);
+  /* ---------- 阴影（冷蓝调，不使用暖色阴影） ---------- */
+  --shadow-paper: 0 1px 0 rgba(26, 82, 118, .04), 0 10px 30px rgba(41, 128, 185, .08);
+  --shadow-card:  0 2px 12px rgba(41, 128, 185, .08), 0 18px 44px rgba(26, 82, 118, .10);
+  --shadow-pop:   0 24px 70px rgba(15, 47, 71, .22);
   --shadow-hairline: inset 0 0 0 1px var(--c-line);
 
   /* ---------- 层级 ---------- */
@@ -107,41 +111,41 @@
   --t-mid: var(--dur-mid) var(--ease);
   --t-slow: var(--dur-slow) var(--ease);
 
-  /* ---------- 旧版兼容令牌（Batch 2 起映射到墨纸/墨青主题；供 legacy.css 迁移期使用，数值语义同旧版） ---------- */
-  --blue-900: #132f39;
-  --blue-800: #164c58;
-  --blue-700: #1a5b67;
-  --blue-600: #1f6b77;
-  --blue-500: #2e9d92;
-  --blue-400: #6fb8ae;
-  --blue-300: #a3c9c3;
-  --blue-200: #cddfdb;
-  --blue-100: #e6efec;
-  --blue-50:  #f1f5f1;
+  /* ---------- 旧版兼容令牌（恢复原版小站蓝白配色；供 legacy.css 迁移期使用） ---------- */
+  --blue-900: #0f2f47;
+  --blue-800: #1a5276;
+  --blue-700: #1d6fa5;
+  --blue-600: #2980b9;
+  --blue-500: #3f97cf;
+  --blue-400: #6fb2dc;
+  --blue-300: #a3c1d9;
+  --blue-200: #c8dae8;
+  --blue-100: #e3eef8;
+  --blue-50:  #f2f8fd;
 
-  --ink:      #132f39;
-  --ink-soft: #334f54;
-  --muted:    #526568;
-  --faint:    #82918f;
+  --ink:      #1a2a3a;
+  --ink-soft: #3d5871;
+  --muted:    #5b7f9e;
+  --faint:    #7a99b5;
 
-  --surface:  #fbfaf5;
-  --surface-2:#f5f3ea;
-  --bg:       #f8f6ef;
-  --line:     rgba(21, 60, 67, .17);
-  --line-soft:rgba(21, 60, 67, .09);
+  --surface:  #ffffff;
+  --surface-2:#f8fbfe;
+  --bg:       #f4f9fd;
+  --line:     #dce8f3;
+  --line-soft:#eaf2f9;
 
-  --accent:   #ae392b;
-  --danger:   #ae392b;
+  --accent:   #3fb6a8;
+  --danger:   #c0392b;
 
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
   --r-pill: 999px;
 
-  --shadow-1: 0 1px 0 rgba(19, 47, 57, .04), 0 6px 18px rgba(19, 47, 57, .06);
-  --shadow-2: 0 10px 30px rgba(19, 47, 57, .10);
-  --shadow-3: 0 22px 60px rgba(19, 47, 57, .22);
+  --shadow-1: 0 2px 10px rgba(26, 82, 118, .06);
+  --shadow-2: 0 8px 26px rgba(26, 82, 118, .10);
+  --shadow-3: 0 18px 50px rgba(15, 47, 71, .18);
 
   --font: "LXGW WenKai Content", "LXGW WenKai Lyrics", "LXGW WenKai Ext",
           "Noto Sans SC", system-ui, -apple-system, "Segoe UI",

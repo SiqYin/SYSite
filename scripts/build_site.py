@@ -1468,7 +1468,7 @@ SHELL = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f8f6ef">
+<meta name="theme-color" content="#f4f9fd">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="index,follow">
 %(detect)s
@@ -1489,7 +1489,7 @@ SHELL = """<!DOCTYPE html>
 <meta name="twitter:image" content="%(og_url)s">
 <link rel="canonical" href="%(canonical)s">
 %(alt_links)s
-<link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Crect width='32' height='32' rx='7' fill='%%23f8f6ef'/%%3E%%3Ccircle cx='16' cy='16' r='11' fill='%%23132f39'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%232e9d92'/%%3E%%3Ccircle cx='10.5' cy='21.5' r='2.2' fill='%%23ae392b'/%%3E%%3C/svg%%3E">
+<link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Ccircle cx='16' cy='16' r='13' fill='%%232980b9'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%233fb6a8'/%%3E%%3C/svg%%3E">
 %(font_preload)s
 <link rel="stylesheet" href="%(prefix)sassets/css/main.css?v=%(asset_v)s">
 %(head_extra)s

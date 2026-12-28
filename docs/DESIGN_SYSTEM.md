@@ -1,36 +1,40 @@
-# 雪萤小驿 · 设计系统（墨纸 · 流泡）
+# 雪萤小驿 · 设计系统（晴蓝 · 流泡）
 
-> 版本：Batch 1 建立（2026-12-28）。后续所有页面/组件重构以本文与 `tokens.css` 为准。
-> 风格来源：友站 `richard-of-reverie.uk` 的纸墨编辑气质 + 本号 `wugniu_zyinzozin` / `wugniu_yundu` 的气泡滑行、多语言等高与霞鹜文楷全覆盖经验；不复制参考站插画、文案或版式细节。
+> 版本：Batch 1 建立（2026-12-28）；**配色修订（同日，用户反馈后）**：全面回归原版小站与吴语字音查询站/韵图站的蓝白体系，弃用暖黄纸底与朱红。
+> 风格来源：友站 `richard-of-reverie.uk` 的编辑排版气质（仅版式/字体节奏，不照搬其色系）+ 本号 `wugniu_zyinzozin` / `wugniu_yundu` / 原版小站的 Material You 蓝白配色、气泡滑行、多语言等高与霞鹜文楷全覆盖经验；不复制参考站插画、文案或版式细节。
 
 ## 1. 气质与原则
 
-- **墨纸**：暖纸底 `#f8f6ef`、墨青文字 `#132f39`、深青 `#164c58`、朱红印 `#ae392b`、萤火青点缀 `#2e9d92`；细线 `rgba(21,60,67,.17)` 做编辑式分隔，不用大色块/浮夸渐变。
-- **编辑排版**：大衬线标题 + 编号（01/02…）/ 日期 / 竖印小标签 / 细线；拉丁展示用 Cormorant Garamond，数字与细节用 Manrope；CJK 全部霞鹜文楷三层。
-- **流泡**：可点击控件为胶囊，切换/筛选/语言用**滑动气泡**（必须按实时动画位置刷新，不能瞬间硬切）；内容卡保留小圆角（2–6px），弹窗 14–18px。
-- **克制动效**：只动 `transform / opacity / filter`；尊重 `prefers-reduced-motion`；不牺牲旧功能。
+- **蓝白底（对齐原站与吴语两站）**：冷白蓝底 `#f4f9fd`、白卡 `#ffffff`、浅蓝面 `#f8fbfe / #eaf2f9 / #e3eef8`、墨蓝文字 `#1a2a3a`；主色沿用原站蓝阶 `#2980b9 / #1d6fa5 / #1a5276`；萤火青 `#3fb6a8` 只作极少量点缀。**不再使用暖黄纸底与朱红/红色强调**（原朱红位置全部改蓝系）。
+- **编辑排版**：大衬线标题 + 编号（01/02…）/ 日期 / 竖印小标签 / 细线；拉丁展示用 Cormorant Garamond，数字与细节用 Manrope；CJK 全部霞鹜文楷三层。保留参考站/改版的版式气质，但色系贴合原小站。
+- **流泡**：可点击控件为胶囊，切换/筛选/语言/排序用**滑动气泡**（必须按实时动画位置刷新，不能瞬间硬切）；内容卡小圆角（2–6px），弹窗 14–18px。
+- **克制动效**：只动 `transform / opacity / filter`；时长/缓动统一令牌；尊重 `prefers-reduced-motion`；不牺牲旧功能。
 - **不变量**：不改采集器、数据模型、作品内容/翻译；新增 UI 文案四种语言同步；32 页静态多语言、SEO/OG、播放器/歌词/视频/BGM/分享/搜索/置顶等既有功能不回归。
 
 ## 2. 色彩令牌（`src/styles/tokens.css`）
 
+> 完整色板与原版小站 / `wugniu_zyinzozin` / `wugniu_yundu` 一致；旧版兼容令牌 `--blue-* / --ink / --surface / --bg / --line / --r-* / --shadow-*` 已恢复为原站数值。
+
 | 令牌 | 值 | 用途 |
 | --- | --- | --- |
-| `--c-paper` | `#f8f6ef` | 页面主纸底 |
-| `--c-paper-2` | `#fbfaf5` | 抬升纸面/卡片 |
-| `--c-paper-3` | `#efede3` | 下沉/次级纸面 |
-| `--c-paper-deep` | `#e6e2d5` | 分隔带/纸褶 |
-| `--c-ink` | `#132f39` | 主文字（墨青） |
-| `--c-ink-2` | `#164c58` | 链接/强调深青 |
-| `--c-ink-3` | `#526568` | 正文次级 |
-| `--c-ink-soft` / `--c-ink-faint` | `#6d7f82` / `#97a5a4` | 辅助/微弱信息 |
-| `--c-vermilion` / `-2` | `#ae392b` / `#c44d3c` | 朱红印章、强调、eyebrow |
-| `--c-firefly` / `-soft` | `#2e9d92` / `#a8ddd6` | 萤火青：焦点、激活态、BGM 动效 |
-| `--c-gold` | `#b08a4a` | 少量暖金装饰 |
-| `--c-line` / `-soft` / `-strong` | `rgba(21,60,67,.17/.09/.30)` | 细线层次 |
-| `--c-surface*` | `#fff / #fdfcf8 / #f2efe6` | 弹层/输入/卡面 |
-| `--c-ink-wash` | `rgba(19,47,57,.05)` | hover 淡墨底 |
+| `--c-bg` | `#f4f9fd` | 页面冷白蓝底（原站 `--bg`） |
+| `--c-bg-2` | `#f8fbfe` | 抬升面/卡片底（原站 `--surface-2`） |
+| `--c-bg-3` | `#eaf2f9` | 下沉/次级面 |
+| `--c-bg-deep` | `#e3eef8` | 分隔带/浅蓝块 |
+| `--c-ink` | `#1a2a3a` | 主文字（原站 `--ink`） |
+| `--c-ink-2` | `#1a5276` | 深蓝标题/强调（原站 `--blue-800`） |
+| `--c-ink-3` | `#3d5871` | 正文次级（原站 `--ink-soft`） |
+| `--c-ink-soft` / `--c-ink-faint` | `#5b7f9e` / `#7a99b5` | 辅助/微弱信息（原站 `--muted/--faint`） |
+| `--c-accent` | `#2980b9` | 原站主蓝：印章、eyebrow、编号、当前底线、主按钮（原朱红位置） |
+| `--c-accent-2` | `#1d6fa5` | 主蓝 hover / 链接（原站 `--blue-700`） |
+| `--c-accent-deep` | `#1a5276` | 深蓝胶囊/toast/页脚分享等（原站 `--blue-800`） |
+| `--c-firefly` / `-soft` | `#3fb6a8` / `#c8eae4` | 原站萤火青：仅正常状态点/BGM 轻点缀 |
+| `--c-gold` | `#e0a12c` | 仅数据源 stale 状态点（原站同色 `#e0a12c`） |
+| `--c-line` / `-soft` / `-strong` | `#dce8f3` / `#eaf2f9` / `#bdd4e6` | 细线/分隔（原站 `--line` 系列） |
+| `--c-surface*` | `#ffffff / #f8fbfe / #eef6fc` | 弹层/输入/白卡 |
+| `--c-ink-wash` | `rgba(41,128,185,.06)` | hover 淡蓝底 |
 
-> 迁移期：`tokens.css` 末尾保留旧版 `--blue-* / --ink / --surface / --bg / --line / --accent / --r-* / --shadow-*` 令牌，数值与改版前一致，仅供 `legacy.css` 使用；Batch 3–8 逐块迁移后废弃。**新代码只准使用 `--c-*` 新令牌**。
+> 迁移期：`tokens.css` 末尾保留旧版 `--blue-* / --ink / --surface / --bg / --line / --accent / --r-* / --shadow-*` 令牌，**数值已恢复改版前原站蓝白/原圆角/原阴影**，供 `legacy.css` 使用；新代码只使用 `--c-*` 新令牌。旧朱红/暖黄令牌（`--c-paper*`、`--c-vermilion*`）已移除。
 
 ## 3. 字体系统
 
@@ -54,7 +58,7 @@
 ### 3.3 字号与排版令牌
 - 流式字号：`--step--2`（~12px 辅助）…`--step-6`（clamp 最大 4.4rem 展示标题）。
 - 字族：`--font-cjk`（正文）、`--font-serif`（标题/展示）、`--font-sans`（UI 元信息）、`--font-num`（数字等宽）、`--font-mono`（代码）。
-- 工具类：`.eyebrow`（朱红大写小标）、`.num`（tabler-nums）、`.rule-hairline`（细线）、`.paper-grain`（极轻纸纹，默认不启用）。
+- 工具类：`.eyebrow`（原站蓝大写小标）、`.num`（tabler-nums）、`.rule-hairline`（细线）、`.paper-grain`（极轻纸纹，默认不启用）。
 
 ## 4. 间距 / 圆角 / 阴影 / 层级
 
@@ -84,10 +88,10 @@
 ## 7. Hero 自设素材（Batch 3 落地）
 
 - 源：`D:\Wu\NetDisk Download\雪螢自设\终版.png`（2048×2048 白底、黑发蓝衣持梅花团扇立绘）与 `勾线.png`（2048×2048 线稿）；`草图.jpg` 不进站；原图保留在 `assets-src/hero/`。
-- **重要修正（Batch 3）**：原 PNG 的 alpha 实际全为 255（白底不透明），Batch 0 记录的“透明底”有误；Batch 3 已用 OpenCV 从边界泛洪去除外部白底（阈值 18，内部白色衣物/面部保留）生成真正透明 RGBA WebP；勾线以 `alpha = 255 - luminance` 转为墨青单色 + 透明度（量化 alpha，质量 65/alpha 45）体积 112KB。原始素材不变，仅替换 `src/assets/hero/` 派生文件。
+- **重要修正（Batch 3）**：原 PNG 的 alpha 实际全为 255（白底不透明），Batch 0 记录的“透明底”有误；Batch 3 已用 OpenCV 从边界泛洪去除外部白底（阈值 18，内部白色衣物/面部保留）生成真正透明 RGBA WebP；勾线以 `alpha = 255 - luminance` 转为深蓝单色（#1a5276）+ 透明度（量化 alpha，质量 65/alpha 45）体积 133KB。原始素材不变，仅替换 `src/assets/hero/` 派生文件。
 - 派生（`src/assets/hero/`，已由 `build_site.py` 白名单 `"hero"` 拷入 `dist/assets/hero/`）：
   - `xueying-final-768.webp` 96KB / `-1024` 138KB / `-1536` 235KB / `-2048` 313KB（RGBA、quality 90、method 6）；
-  - `xueying-lineart-1024.webp` 112KB（RGBA 墨青线稿，alpha 量化）。
+  - `xueying-lineart-1024.webp` 133KB（RGBA 深蓝线稿，alpha 量化）。
 - 用法：首页 `<img class="hero-ed-figure" srcset="...768w...2048w" sizes="(max-width:900px) 84vw, (max-width:1280px) 44vw, 560px" fetchpriority="high">`（唯一 eager 主图；DPR1 实测取 768 档传输约 96KB）；`hero-ed-line` 勾线为 `loading="lazy"` 装饰层（造点 `.hero-ed-art::before/::after` 纸面墨圈与萤火微光）。目标：首屏新增立绘 ≤160KB（DPR1 实测 96KB）、整页 hero 资产 ≤400KB；不加水墨插画素材，以纸纹/墨韵/萤火 CSS 氛围烘托。
 - 构建优先级：`build_site.py` 只给**非懒加载且非 `aria-hidden`** 的前几张 `<img>` 补 `fetchpriority="high"`，装饰/懒加载图不抢首屏带宽。
 
@@ -96,7 +100,7 @@
 - 源目录 `src/styles/`：
   - `fonts.css`（自动生成：霞鹜文楷三层 + 拉丁字体）
   - `tokens.css`（设计令牌 + 旧版兼容令牌）
-  - `base.css`（重置/表单继承/纸底/选区/焦点/滚动条/纸纹与图标工具）
+  - `base.css`（重置/表单继承/冷白底/选区/焦点/滚动条/淡蓝纹理与图标工具）
   - `legacy.css`（**迁移期桥接**：改版前全部旧页面样式，Batch 2–8 按模块迁出并删除，Batch 9 前清空）
   - `layout.css`、`components.css`、`pages.css`、`overlays.css`、`player.css`、`motion.css`、`responsive.css`（新模块，按批写入）
 - 合并顺序（`build_site.py` 的 `STYLE_MODULES`）：
@@ -122,24 +126,24 @@ py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩�
 
 ## 9.1 全局外壳规范（Batch 2 固化）
 
-- **顶栏**：高 70px（移动 62px），半透明纸底 `rgba(248,246,239,.86)` + 16px blur，滚动后加深并用细线分隔；wordmark = 朱红方印「雪」（34px，移动 28–30px）+ 本地化站名 + 小号 `雪螢ノ駅`（日文页显示 `XUEYING STATION`）；导航细字（13.5px，字距 .08em），当前项底部朱红 1.5px 短线（hover 半展）；右侧搜索 / BGM / 语言三个控件（桌面 38px 圆形/胶囊；≤900px 全部 44×44 触控）。
+- **顶栏**：高 70px（移动 62px），半透明冷白底 `rgba(248,251,254,.86)` + 16px blur，滚动后加深并用细线分隔；wordmark = 原站蓝方印「雪」（34px，移动 28–30px）+ 本地化站名 + 小号 `雪螢ノ駅`（日文页显示 `XUEYING STATION`）；导航细字（13.5px，字距 .08em），当前项底部原站蓝 1.5px 短线（hover 半展）；右侧搜索 / BGM / 语言三个控件（桌面 38px 圆形/胶囊；≤900px 全部 44×44 触控）。
 - **语言切换**：桌面下拉气泡卡片（222px，圆角 16px，`--shadow-pop`），内含四语链接 + 「自动」，右侧 `ZH-CN/ZH-TW/EN/JA/AUTO` 标签；高亮 `.lang-bubble` 按 `offsetTop/offsetHeight` 滑行（180/300ms，不受开合缩放影响），hover/focus 跟随、移出回到当前项；`aria-expanded` 同步；点击写入规范大小写 `sys-locale`（zh-TW 等）与 `sys-locale-pick=1`；「自动」清除两键并回根路径。移动端语言胶囊在抽屉内（`data-mlang` 共用同一逻辑）。
-- **移动导航**：≤900px 隐藏桌面导航，固定底部 `mnav`（首页/视频/音乐/项目/更多，5 等分，高 56px ≥44px 触控），当前项朱红；「更多」打开底部抽屉 `#mdrawer`：文集/统计/关于/搜索编号链接 + 四语胶囊；打开锁滚动、焦点入内、Tab 循环、Esc/遮罩关闭并回焦；body 预留底部 56px+safe-area。
+- **移动导航**：≤900px 隐藏桌面导航，固定底部 `mnav`（首页/视频/音乐/项目/更多，5 等分，高 56px ≥44px 触控），当前项原站蓝；「更多」打开底部抽屉 `#mdrawer`：文集/统计/关于/搜索编号链接 + 四语胶囊；打开锁滚动、焦点入内、Tab 循环、Esc/遮罩关闭并回焦；body 预留底部 56px+safe-area。
 - **BGM 询问**：改为左下（移动在底栏上方 12px 边距）轻量气泡 `#ask-bgm`（430px 上限、圆角 16px、带音乐圆标与两按钮），不遮顶栏/导航，15 秒无操作自动收起（原逻辑不变）。
-- **页脚**：三列编辑排版 `1.35fr / 1fr / .9fr`：① 朱印 + 站名 + tagline + 版权（`© {year} ...`）；② 数据更新时间 + 数据源状态胶囊（`.pstat` 青/金点）；③ 「分享本站」胶囊按钮（复制当前 URL + toast）+ 构建版本行。≤900px 2 列（品牌跨列），≤600px 单列堆叠。
-- **公共**：`.skip-link` 首个 Tab 可聚焦（顶部 12px 墨青胶囊，跳 `#main`）；`<main id="main" tabindex="-1">`；toast 改墨青胶囊；全局 `:focus-visible` 萤火青环；全站旧 `--blue-*` 等兼容令牌映射到墨纸/墨青新色板，纸底与纸纹氛围由 `body::before` 统一。
-- **HEAD/SEO（Batch 2 扩充）**：`meta theme-color=#f8f6ef`、`color-scheme=light`、`robots=index,follow`；`og:locale` 用 `zh_CN/zh_TW/en_US/ja_JP` 并输出 `og:locale:alternate`；hreflang 增加 `x-default`；新 favicon（纸/墨青/萤火/朱红）；保留 canonical / OG / Twitter / preload Content 字体 / `main.css?v=<hash>`。
+- **页脚**：三列编辑排版 `1.35fr / 1fr / .9fr`：① 蓝印 + 站名 + tagline + 版权（`© {year} ...`）；② 数据更新时间 + 数据源状态胶囊（` .pstat` 正常萤火青 / stale 金点）；③ 「分享本站」胶囊按钮（复制当前 URL + toast）+ 构建版本行。≤900px 2 列（品牌跨列），≤600px 单列堆叠。
+- **公共**：`.skip-link` 首个 Tab 可聚焦（顶部 12px 深蓝胶囊，跳 `#main`）；`<main id="main" tabindex="-1">`；toast 深蓝胶囊（`--c-accent-deep`）；全局 `:focus-visible` 原站蓝环；全站旧 `--blue-*` 等兼容令牌已恢复原站蓝白数值，冷白底与淡蓝网格氛围由 `body::before` 统一。
+- **HEAD/SEO（Batch 2 扩充）**：`meta theme-color=#f4f9fd`、`color-scheme=light`、`robots=index,follow`；`og:locale` 用 `zh_CN/zh_TW/en_US/ja_JP` 并输出 `og:locale:alternate`；hreflang 增加 `x-default`；新 favicon（原站蓝 `#2980b9` 圆 + 萤火青 `#3fb6a8` 点）；保留 canonical / OG / Twitter / preload Content 字体 / `main.css?v=<hash>`。
 - **新增四语 i18n 键（7 个 × 4 语，`scripts/qa/check_static.py` 校验一致）**：`nav.more`、`a11y.skip`、`a11y.menu`、`a11y.close`、`footer.copyright`、`footer.share`、`footer.copied`。
 
 ## 9.2 首页编辑式布局（Batch 3 固化）
 
 - 作用域：`body.home-page`（`pages.css`），只影响首页；首页 `.wrap` 最大宽 1280px、边距 `clamp(12px, 4vw, 56px)`，与顶栏/页脚对齐。
-- **Hero**：双栏 `1.06fr / .94fr`；左：`雪螢ノ駅 · VOL. 2026` eyebrow + 朱红短线、大号 WenKai 标题（clamp 最大 4.7rem）、`site.tagline`（Cormorant italic 优先，CJK 回落文楷）、简介、三枚胶囊 CTA（Bilibili 主按钮 / 网易云 / GitHub，真实外链）；右：透明立绘 + 勾线 + 朱红竖印「雪螢」+ 竖排年份 + 墨圈/萤火氛围；≤1000px 单栏，立绘 340–420px 宽居中。首屏入场 `homeEnter/homeArtEnter`，减动效关闭。
+- **Hero**：双栏 `1.06fr / .94fr`；左：`雪螢ノ駅 · VOL. 2026` eyebrow + 原站蓝短线、大号 WenKai 标题（clamp 最大 4.7rem）、`site.tagline`（Cormorant italic 优先，CJK 回落文楷）、简介、三枚胶囊 CTA（Bilibili 主按钮 / 网易云 / GitHub，真实外链）；右：透明立绘 + 深蓝勾线 + 原站蓝竖印「雪螢」+ 竖排年份 + 淡蓝墨圈/萤火氛围；≤1000px 单栏，立绘 340–420px 宽居中。首屏入场 `homeEnter/homeArtEnter`，减动效关闭。
 - **数字带**：Hero 下方独立细线带，5 项（粉丝 / 视频投稿 / 歌曲 / 项目 / 总播放，总播放取视频 `stats.play` 合计同统计页），最小元信息 `hero.note` 在带内底部；非简历卡。
-- **目录 Choices**：3 行（音乐 → music 页 / 视频 → videos 页 / GitHub 外链，GitHub 缺失时回落 Bilibili），每行编号 `01—03`（Cormorant 朱红）、标题 + 简介 + 数量 + 圆形箭头；hover 底色微移、箭头反色。
-- **精选 Featured**：`repeat(2, minmax(0,1fr))` 双栏（桌面左右、窄屏纵向），6 列顺序按「视频 / 音乐 / 吴语视频 / 吴语音乐 / 多语言 / 项目」重组；两列吴语合集 `is-wuyue` 用纸白底 + 朱红顶边 + 朱印「吳」区分；保留全部 `data-top3`、排序刷新、下拉展开 `data-pull-btn`、`mini-list.scroll`；`max_h = 3*68 + 2*10 + 2` 与 68px 卡片一致；项目栏为竖排小卡 `.mini-plain`。
+- **目录 Choices**：3 行（音乐 → music 页 / 视频 → videos 页 / GitHub 外链，GitHub 缺失时回落 Bilibili），每行编号 `01—03`（Cormorant 原站蓝）、标题 + 简介 + 数量 + 圆形箭头；hover 底色微移、箭头反色。
+- **精选 Featured**：`repeat(2, minmax(0,1fr))` 双栏（桌面左右、窄屏纵向），6 列顺序按「视频 / 音乐 / 吴语视频 / 吴语音乐 / 多语言 / 项目」重组；两列吴语合集 `is-wuyue` 用浅蓝底 `rgba(227,238,248,.55)` + 原站蓝顶边 + 蓝印「吳」区分（不用红色）；保留全部 `data-top3`、排序刷新、下拉展开 `data-pull-btn`、`mini-list.scroll`；`max_h = 3*68 + 2*10 + 2` 与 68px 卡片一致；项目栏为竖排小卡 `.mini-plain`。
 - **Folio**：`#folio[data-folio]`，三则（首个视频 / 首首音乐 / 首个吴语作品，去重）；左侧 16:10 封面舞台（active 透明度/缩放过渡 + 缓慢 1.035 推近），右侧编号 `01 / 03`、大标题、meta、`prev / 01 02 03 胶囊 / next`；`.folio-pill` 按 `offsetLeft/offsetWidth` 滑行；支持点击/Tab/←→ 键（Tab 上左右切并移焦）、触摸水平滑动 >42px、点击当前封面复用全局 `[data-play]` 打开播放器；6s 自动轮播，hover/focus 暂停、弹窗打开跳过、`prefers-reduced-motion` 不启动且过渡关闭。
-- **首页区块**：`#videos`(01) / `#music`(02) / `#projects`(03) / `#articles`(04) 章节头（Cormorant 大号朱红编号 + WenKai 标题 + 细线）；保留全部 `data-reveal`、`data-sortable`、`data-filterable`、`[data-more-btn]`、`.post[data-reveal]` 逻辑；卡片小圆角 5px 纸白面、墨青排序/筛选胶囊；项目改双列目录行（标题/描述/语言★日期/钉选章）；文集改双列编号目录（隐藏重复默认封面，用 `counter` 显示 01—04）+ 文章单列行式。
+- **首页区块**：`#videos`(01) / `#music`(02) / `#projects`(03) / `#articles`(04) 章节头（Cormorant 大号原站蓝编号 + WenKai 标题 + 细线）；保留全部 `data-reveal`、`data-sortable`、`data-filterable`、`[data-more-btn]`、`.post[data-reveal]` 逻辑；卡片小圆角 5px 白面、原站蓝激活排序/筛选胶囊；项目改双列目录行（标题/描述/语言★日期/钉选章）；文集改双列编号目录（隐藏重复默认封面，用 `counter` 显示 01—04）+ 文章单列行式。
 - **新增四语 i18n 键（7 × 4，共 186 键）**：`home.artAlt`、`home.choices`、`home.choicesSub`、`home.choice.ghDesc`、`home.folio`、`home.folio.prev`、`home.folio.next`。
 - **QA**：`scripts/qa/home_audit.py`（四语×320/390/768/1024/1440 Hero/溢出/LCP 96KB、精选展开/排序联动/筛选/更多 12→24、Folio 按钮/Tab/键盘/触摸/弹窗/自动/减动效）。
 
@@ -150,6 +154,7 @@ py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩�
 | Batch 1 | ✅ | tokens/base 拆分、拉丁字体内嵌、图标 sprite、hero 白名单、字体 preload、motion 原语、本文件 |
 | Batch 2 | ✅ | 全局外壳：纸底主题、顶栏/wordmark/导航底线、语言滑行气泡、BGM 底部气泡、移动底栏/抽屉、页脚三列、分享本站、skip-link/toast、HEAD 扩充、字体 v1.530 |
 | Batch 3 | ✅ | 首页重做：自设透明立绘 Hero、数字带、目录三行、编辑式精选（吴语区分）、Folio 轮播、章节化区块、文集/项目目录行、首图优先级与懒加载 |
+| 配色修订 | ✅ | 同日按用户反馈全面回归原站/吴语两站蓝白配色：冷白底 `#f4f9fd`、原站蓝 `#2980b9/#1d6fa5/#1a5276`、萤火青少量；移除暖黄纸底与朱红（含 hero 线稿改深蓝 alpha）。详见 `工作记录/2026-12-28-配色修订-回归原站蓝白.md` |
 | Batch 4+ | 待办 | 音乐·播放器/视频/文集项目页/统计关于/搜索弹层/工程拆分/审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

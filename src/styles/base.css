@@ -48,10 +48,10 @@ body::before {
 }
 
 /* ---------- 新基础：选区 / 键盘焦点 / 滚动条 / 纸纹工具（不影响旧组件布局） ---------- */
-::selection { background: rgba(46, 157, 146, .24); color: var(--c-ink); }
+::selection { background: rgba(41, 128, 185, .20); color: var(--c-ink); }
 
 :focus-visible {
-  outline: 2px solid var(--c-firefly);
+  outline: 2px solid var(--c-accent);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
@@ -70,8 +70,8 @@ html { scrollbar-width: thin; scrollbar-color: var(--c-ink-faint) transparent; }
   pointer-events: none;
   opacity: .5;
   background-image:
-    radial-gradient(rgba(19, 47, 57, .045) .6px, transparent .7px),
-    radial-gradient(rgba(174, 57, 43, .025) .7px, transparent .8px);
+    radial-gradient(rgba(41, 128, 185, .05) .55px, transparent .7px),
+    radial-gradient(rgba(63, 182, 168, .03) .7px, transparent .8px);
   background-size: 7px 7px, 13px 13px;
   background-position: 0 0, 3px 5px;
 }
@@ -84,7 +84,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--c-ink-faint) transparent; }
   font-weight: 600;
   letter-spacing: .16em;
   text-transform: uppercase;
-  color: var(--c-vermilion);
+  color: var(--c-accent);
 }
 .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
