@@ -202,5 +202,9 @@
   "player.mute": "ミュート",
   "player.unmute": "ミュート解除",
   "player.seek": "再生位置",
-  "player.volumeSlider": "音量"
+  "player.volumeSlider": "音量",
+  "videos.series": "シリーズ",
+  "videos.seriesFilter": "このシリーズを見る",
+  "videos.seriesHint": "シリーズを選んでその動画だけ表示",
+  "videos.pinned": "固定"
 }

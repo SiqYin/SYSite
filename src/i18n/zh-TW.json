@@ -202,5 +202,9 @@
   "player.mute": "靜音",
   "player.unmute": "取消靜音",
   "player.seek": "播放進度",
-  "player.volumeSlider": "音量調節"
+  "player.volumeSlider": "音量調節",
+  "videos.series": "系列合集",
+  "videos.seriesFilter": "只看該系列",
+  "videos.seriesHint": "選一個系列，只看它的投稿",
+  "videos.pinned": "置頂"
 }

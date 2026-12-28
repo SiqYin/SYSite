@@ -388,74 +388,13 @@ main { position: relative; z-index: 1; }
 .dir-btn[data-dir="asc"] svg { transform: rotate(180deg); }
 
 /* 重排时的柔和过渡，避免元素「跳」一下 */
-.grid.is-sorting > *, .tracks.is-sorting > * {
+.tracks.is-sorting > * {
   animation: sortFade .36s var(--ease) both;
 }
 @keyframes sortFade {
   from { opacity: .2; transform: translateY(7px) scale(.992); }
   to   { opacity: 1; transform: none; }
 }
-
-/* ====================== 弹窗（气泡播放器） ====================== */
-.modal-mask {
-  position: fixed; inset: 0;
-  z-index: 200;
-  display: flex; align-items: center; justify-content: center;
-  padding: 22px;
-  background: rgba(15, 47, 71, .42);
-  backdrop-filter: blur(6px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--t-mid);
-}
-.modal-mask.open { opacity: 1; pointer-events: auto; }
-
-.modal {
-  width: 100%;
-  max-width: 880px;
-  max-height: 90vh;
-  overflow: auto;
-  background: var(--surface);
-  border-radius: var(--r-xl);
-  box-shadow: var(--shadow-3);
-  transform: translateY(18px) scale(.94);
-  opacity: 0;
-  transition: transform var(--t-mid), opacity var(--t-mid);
-}
-.modal-mask.open .modal { transform: none; opacity: 1; }
-.modal.small { max-width: 560px; }
-
-.modal-head {
-  display: flex; align-items: flex-start; gap: 14px;
-  padding: 20px 22px 14px;
-}
-.modal-head h3 { margin: 0; font-size: 17px; font-weight: 500; color: var(--blue-900); line-height: 1.55; }
-.modal-head .mmeta { font-size: 12.5px; color: var(--faint); margin-top: 5px; }
-.modal-close {
-  margin-left: auto; flex: none;
-  width: 34px; height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-  font-size: 17px;
-  line-height: 1;
-  transition: background var(--t-fast), transform var(--t-fast), color var(--t-fast);
-}
-.modal-close:hover { background: var(--blue-50); color: var(--blue-700); transform: rotate(90deg); }
-
-.modal-stage { padding: 0 22px; }
-.modal-stage .ratio { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-md); overflow: hidden; background: #071a28; }
-.modal-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.modal-stage .audio-frame { width: 100%; height: 86px; border: 0; border-radius: var(--r-md); }
-.modal-stage .loading-note { padding: 40px 0; text-align: center; color: var(--faint); font-size: 13.5px; }
-
-.modal-foot {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 16px 22px 20px;
-}
-.modal-foot .mnote { font-size: 12.5px; color: var(--faint); margin-left: auto; }
 
 /* 顶部进度条（加载反馈） */
 .loadbar {
@@ -813,7 +752,6 @@ a.mini.mini-plain { color: inherit; text-decoration: none; }
   .avatar { width: 84px; height: 84px; border-radius: 24px; }
   .hero-body h1 { font-size: 24px; }
   .section { padding: 34px 0 4px; }
-  .modal-head, .modal-stage, .modal-foot { padding-left: 16px; padding-right: 16px; }
 }
 
 /* ====================== BGM：播放单面板 ====================== */

@@ -202,5 +202,9 @@
   "player.mute": "Mute",
   "player.unmute": "Unmute",
   "player.seek": "Seek",
-  "player.volumeSlider": "Volume"
+  "player.volumeSlider": "Volume",
+  "videos.series": "Series",
+  "videos.seriesFilter": "View this series",
+  "videos.seriesHint": "Pick a series to show only its videos",
+  "videos.pinned": "Pinned"
 }

@@ -68,20 +68,24 @@
     lastFocus = document.activeElement;
     mTitle.textContent = p.title || "";
     mMeta.textContent = p.meta || "";
+    var kick = mask.querySelector(".modal-kicker");
+    if (kick) kick.textContent = p.platform || "";
     mStage.innerHTML = '<div class="loading-note">' + t("player.loading") + "</div>";
 
     var foot = "";
     if (p.source) {
-      foot += '<a class="pill-link primary" href="' + p.source + '" target="_blank" rel="noopener noreferrer">' +
-              (p.sourceLabel || t("player.openSource")) +
+      foot += '<a class="pill-link primary" href="' + attr(p.source) + '" target="_blank" rel="noopener noreferrer">' +
+              esc(p.sourceLabel || t("player.openSource")) +
               ' <svg class="ic ic-line ic-sm" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></a>';
     }
-    if (p.platform) foot += '<span class="mnote">' + p.platform + "</span>";
+    if (p.platform) foot += '<span class="mnote">' + esc(p.platform) + "</span>";
     mFoot.innerHTML = foot;
 
     mask.classList.add("open");
     document.body.style.overflow = "hidden";
     if (modal) modal.scrollTop = 0;
+    var mc = mask.querySelector(".modal-close");
+    if (mc) { try { mc.focus({ preventScroll: true }); } catch (e) { mc.focus(); } }
     setTimeout(function () { inject(p); }, 60);
   }
 
@@ -1186,17 +1190,36 @@
     if (p.kind === "audio") {
       mStage.innerHTML = '<iframe class="audio-frame" src="' + attr(p.embed) + '" allow="autoplay" ' +
         'referrerpolicy="no-referrer" title="' + attr(p.title) + '" onload="window.__sysLoadEnd()"></iframe>';
-    } else {
-      mStage.innerHTML = '<div class="ratio"><iframe src="' + attr(p.embed) + '" scrolling="no" border="0" ' +
-        'frameborder="no" framespacing="0" allowfullscreen="true" ' +
-        'sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" ' +
-        'title="' + attr(p.title) + '" onload="window.__sysLoadEnd()"></iframe></div>';
+      setTimeout(loadEnd, 1800);
+      return;
+    }
+    // 深墨舞台：封面模糊预案 + 装载指示；官方 iframe 懒挂载，load 后藏掉指示器。
+    // 参数（hideCoverInfo=1&danmaku=0&high_quality=1&autoplay=0 等）由构建期写进 data-embed，原样保留。
+    mStage.innerHTML =
+      '<div class="ratio vstage">' +
+        '<span class="vstage-poster" aria-hidden="true"></span>' +
+        '<span class="vstage-load" aria-hidden="true"><span class="sm-spin"></span>' +
+          '<span>' + esc(t("player.loading")) + '</span></span>' +
+        '<iframe src="' + attr(p.embed) + '" tabindex="-1" scrolling="no" border="0" frameborder="no" framespacing="0" ' +
+          'allowfullscreen="true" allow="autoplay; fullscreen" ' +
+          'sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" ' +
+          'title="' + attr(p.title || "") + '"></iframe>' +
+      '</div>';
+    var vp = mStage.querySelector(".vstage-poster");
+    if (vp && p.cover) vp.style.backgroundImage = "url(" + JSON.stringify(assetUrl(p.cover)) + ")";
+    var fr = mStage.querySelector("iframe");
+    if (fr) {
+      fr.addEventListener("load", function () {
+        loadEnd();
+        var st = fr.closest ? fr.closest(".vstage") : null;
+        if (st) st.classList.add("is-ready");
+      });
     }
     setTimeout(loadEnd, 1800);
   }
   window.__sysLoadEnd = loadEnd;
 
-  /* 视频弹窗关闭（音频的停止走 stopStation） */
+  /* 视频弹窗关闭（音频的停止走 stopStation）：立即卸载 iframe，避免关闭后仍在播放/残留 */
   function closeModal() {
     var resume = (bgmWasPlaying || bgm.pendingPlay || bgm.needsUnmute) && bgm.enabled;
     bgmWasPlaying = false;
@@ -1210,8 +1233,32 @@
       if (!bgm.curUrl) bgmPlayAt(bgm.idx || 0);
       else bgmResumeFade();
     }
-    setTimeout(function () { mStage.innerHTML = ""; mFoot.innerHTML = ""; }, 340);
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (mStage) mStage.innerHTML = "";
+    if (mFoot) mFoot.innerHTML = "";
+    if (lastFocus && lastFocus.focus) {
+      try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); }
+    }
+    lastFocus = null;
+  }
+
+  /* Tab 焦点循环：聆听室与视频详情弹窗共用。显式按列表前后移动，避免滚容器/iframe 抢走焦点 */
+  function trapFocus(container, e) {
+    if (!container) return;
+    var nodes = container.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]');
+    var list = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].tabIndex >= 0) list.push(nodes[i]);
+    }
+    if (!list.length) return;
+    var active = document.activeElement;
+    var idx = -1;
+    for (var k = 0; k < list.length; k++) if (list[k] === active) { idx = k; break; }
+    e.preventDefault();
+    if (e.shiftKey) {
+      list[idx <= 0 ? list.length - 1 : idx - 1].focus();
+    } else {
+      list[idx < 0 || idx >= list.length - 1 ? 0 : idx + 1].focus();
+    }
   }
 
   if (mask) {
@@ -1225,20 +1272,9 @@
       if (mask && mask.classList.contains("open")) closeModal();
       return;
     }
-    // 聆听室焦点循环（Tab / Shift+Tab 不跑到弹层外面的页面）
-    if (e.key === "Tab" && room && room.classList.contains("open")) {
-      var nodes = room.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]');
-      var list = [];
-      for (var i = 0; i < nodes.length; i++) {
-        if (nodes[i].tabIndex >= 0) list.push(nodes[i]);
-      }
-      if (!list.length) return;
-      var first = list[0], last = list[list.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !room.contains(document.activeElement))) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !room.contains(document.activeElement))) {
-        e.preventDefault(); first.focus();
-      }
+    if (e.key === "Tab") {
+      if (room && room.classList.contains("open")) { trapFocus(room, e); return; }
+      if (mask && mask.classList.contains("open")) trapFocus(mask, e);
     }
   });
 
@@ -1451,7 +1487,21 @@
               btns[k].classList.toggle("on", on);
               btns[k].setAttribute("aria-pressed", on ? "true" : "false");
             }
-            stateOf(grid).mode = this.getAttribute("data-set-view");
+            var mode = this.getAttribute("data-set-view");
+            // 时间轴按年份连续分组：进入时间轴时自动切到「投稿时间」排序，避免热度序下年份来回跳
+            if (mode === "timeline") {
+              var key = grid.getAttribute("data-sortable") || "";
+              var sb = key ? document.querySelector('[data-sortbar="' + key + '"]') : null;
+              if (sb && sb.getAttribute("data-mode") !== "time") {
+                var tb = sb.querySelector('[data-set-mode="time"]');
+                if (tb) {
+                  tb.click();
+                  var seg = sb.querySelector(".seg");
+                  if (seg) refreshBubbles(seg);
+                }
+              }
+            }
+            stateOf(grid).mode = mode;
             applyView(grid);
             refreshBubbles(sw);
           });
@@ -1478,6 +1528,14 @@
           var dir = bar.getAttribute("data-dir") || "desc";
           var field = mode === "heat" ? "data-heat" : "data-ts";
           var cards = cardsOf(grid);
+          // FLIP：重排前记录可见卡片的屏幕位置，重排后按位移反向补偿再平滑归位
+          var prev = [];
+          if (!reducedMotion()) {
+            cards.forEach(function (c) {
+              var r = c.getBoundingClientRect();
+              if (r.width > 0 && r.height > 0) prev.push({ el: c, r: r });
+            });
+          }
           cards.sort(function (a, b) {
             var av = parseFloat(a.getAttribute(field) || "0") || 0;
             var bv = parseFloat(b.getAttribute(field) || "0") || 0;
@@ -1491,10 +1549,28 @@
           cards.forEach(function (c) { grid.appendChild(c); });
 
           applyView(grid);
-          grid.classList.remove("is-sorting");
-          void grid.offsetWidth;
-          grid.classList.add("is-sorting");
-          setTimeout(function () { grid.classList.remove("is-sorting"); }, 420);
+          if (prev.length) {
+            prev.forEach(function (p) {
+              if (p.el.classList.contains("is-hidden") || p.el.classList.contains("filtered-out")) return;
+              var nr = p.el.getBoundingClientRect();
+              if (!nr.width) return;
+              var dx = p.r.left - nr.left, dy = p.r.top - nr.top;
+              if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+              p.el.style.transition = "none";
+              p.el.style.transform = "translate(" + dx + "px," + dy + "px)";
+            });
+            if (grid.offsetWidth) { /* 强制回流，确保起始位移已生效 */ }
+            requestAnimationFrame(function () {
+              prev.forEach(function (p) {
+                if (!p.el.style.transform) return;
+                p.el.style.transition = "transform .38s var(--ease)";
+                p.el.style.transform = "";
+              });
+              setTimeout(function () {
+                prev.forEach(function (p) { p.el.style.transition = ""; p.el.style.transform = ""; });
+              }, 440);
+            });
+          }
           refreshFeatured();
         }
 
@@ -1582,6 +1658,48 @@
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
       document.fonts.ready.then(function () { refreshBubbles(document); });
     }
+  }
+
+  /* ==================== 视频页：系列合集 spotlight 联动筛选 ==================== */
+  function bindSeries() {
+    var cards = document.querySelectorAll("[data-series-filter]");
+    if (!cards.length) return;
+    function rowOf() { return document.querySelector('.videos-filters .filter-row[data-filter="coll"]'); }
+    function sync() {
+      var row = rowOf();
+      var on = row ? row.querySelector(".chip-btn.on") : null;
+      var val = on ? (on.getAttribute("data-value") || "") : "";
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].setAttribute("aria-pressed", cards[i].getAttribute("data-series-filter") === val ? "true" : "false");
+      }
+    }
+    for (var i = 0; i < cards.length; i++) {
+      (function (card) {
+        card.addEventListener("click", function () {
+          var val = card.getAttribute("data-series-filter") || "";
+          var row = rowOf();
+          if (!row) return;
+          var chips = row.querySelectorAll(".chip-btn");
+          var target = null;
+          for (var k = 0; k < chips.length; k++) {
+            if ((chips[k].getAttribute("data-value") || "") === val) { target = chips[k]; break; }
+          }
+          if (!target) return;
+          target.click();
+          sync();
+          var tools = document.querySelector(".videos-tools");
+          if (tools && tools.scrollIntoView) {
+            tools.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+          }
+        });
+      })(cards[i]);
+    }
+    document.addEventListener("click", function (e) {
+      var chip = e.target && e.target.closest
+        ? e.target.closest('.videos-filters .filter-row[data-filter="coll"] .chip-btn') : null;
+      if (chip) setTimeout(sync, 0);
+    });
+    sync();
   }
 
   /* ==================== 精选栏跟随排序 ==================== */
@@ -3107,6 +3225,7 @@
     bindViewSwitch();
     bindSort();
     bindBubbleRows();
+    bindSeries();
     bindStationUi();
     paintTrState();
     paintTtState();

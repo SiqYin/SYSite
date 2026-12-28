@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 4 重建后 Content 2001 字 / 462KB、Lyrics 1804 字 / 419KB、Ext 13 片约 7.0MB（覆盖 30422 码位；已补入首页与音乐页/播放器新文案）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 5 重建后 Content 2006 字 / 463KB、Lyrics 1800 字 / 418KB、Ext 13 片约 7.0MB（覆盖 30422 码位；已补入首页、音乐页/播放器与视频页/弹窗新文案）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -120,6 +120,7 @@ py -3 scripts/qa/test_detect.py      # DETECT_SCRIPT 16 场景（需 node）
 py -3 scripts/qa/shell_audit.py --out "D:\...\截图\batchN\viewports"  # 四语×5 宽度 + 交互/触控/持久化审计
 py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩阵/Hero LCP/精选联动/Folio 全交互
 py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页矩阵/Dock/聆听室/歌词/筛选排序/失败降级/BGM 互斥/减动效
+py -3 scripts/qa/videos_audit.py --out "D:\...\截图\batchN\videos" # 视频页矩阵/系列筛选/组合计数/空态/排序 FLIP/时间轴/弹窗焦点/iframe 卸载/移动 sheet
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
@@ -162,6 +163,20 @@ py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页�
 - **新增四语 i18n 键（18 × 4，共 204 键）**：`music.nowPlaying / playAll / openRoom / room / list / byYear / idle / playing / paused`、`player.label / prev / next / close / volume / mute / unmute / seek / volumeSlider`。
 - **QA**：新增 `scripts/qa/music_audit.py`（四语×5 宽度矩阵、筛选/计数/气泡滑行/排序/按年视图、Dock 播控/音量/译文/键盘进度、歌词跟随/点击跳转、音质同步、分享层级、加入 BGM、焦点循环/Esc/停止复位、移动端两行 Dock+关闭可见+聆听室、横屏、失败降级、BGM 互斥、减动效）。`home_audit` Folio 在音频幻灯片上改验 Dock；`states.py` 更新为 Dock + 聆听室流程。
 
+## 9.4 视频页与视频弹窗（Batch 5 固化）
+
+- **作用域**：`body.videos-page`（`pages.css`）；视频页跳过通用 `page_head`，由 `videos_body()` 自带面包屑与页头。
+- **页头**：`VIDEO ARCHIVE` + 年份跨期 `2021 — 2026`、WenKai 大标题 `h1`、tagline（`section.videos.sub`）、事实行（101 支视频 / 358.9万 总播放 / 7.8 小时 / 2 合集）。
+- **系列合集 spotlight `.series-spotlight`**：取快照 `collections` 中被视频引用的系列（`吴越春秋` 26、`日月长明` 2）；卡片 `.series-card[data-series-filter]` = 16:9 封面 + 数量徽标 + `SERIES 01` + 本地化标题 + 描述 + 「只看该系列 →」；点击模拟对应合集 chip 点击（联动 `.chip-btn.on`、`aria-pressed`、气泡与计数）并滚到列表；手动点合集筛选 chip 时同步高亮。匹配用 `titleSrc || title` 以兼容翻译后的合集标题。
+- **工具条**：年份/合集筛选**单行横向滚动**（隐藏滚动条，`filter-label` nowrap 自适应）；排序 `sortbar("videos")` + 视图 `view_switch()`（网格 / 时间轴）+ 计数 `#videos-count[data-count-for="videos"]` 实时 `n / 101 支视频`；`.bubble-pill` 滑行覆盖全部 `.seg` 与 `.filter-row`。**时间轴按年连续分组**：切到时间轴时若排序不是「投稿时间」，`bindViewSwitch` 自动点选时间排序（`.seg` 气泡同步），避免热度序下年份来回跳。
+- **卡片 `.vcard`**（`video_card()`）：16:9 封面 + 左上 Cormorant 序号 `.vcard-no`、右上 `.vcard-badges`（`.vcard-pin` 置顶徽标 + `.vcard-coll` 合集标签，支持 0/1/多枚不溢出）、右下时长 `.dur`、hover/focus 播放圆环；body = 两行标题（WenKai 14px/500）+ meta（播放图标 + 播放量 + 日期）；细蓝边、5–6px 小圆角、白面；悬停抬升 + 原站蓝边 + 卡影；保留 `.card-cover img`、全部 `[data-play]`、`data-kind="video"`、`data-song` 无、`data-f-year/coll`、`data-heat/ts`、`data-embed/source/source-label/platform/qr/qrm`。网格 `auto-fill minmax(252px,1fr)`；≤600px 两列、≤360px 单列。
+- **展开/空态**：保留 `data-reveal="24"` + `[data-more-btn]`（24→36→…）、`[data-empty-for="videos"]`；`applyView` 计数、空态与更多按钮禁用逻辑不变。
+- **排序 FLIP**：`bindSort().resort()` 重排前记录可见卡片 `getBoundingClientRect`，重排 + `applyView` 后用反向 `translate` 起始、rAF 过渡 `transform .38s` 归位（减动效跳过），取代旧 `sortFade` 网格动画。
+- **视频弹窗**（`overlays.css` + `app.js`，`#modal` 仅视频）：遮罩深蓝墨色 `rgba(8,24,38,.56)` + `blur(9px)`；纸白详情 sheet `.modal`（最大 940px、圆角 20px、顶部原站蓝→萤火青 3px 细线、`--shadow-pop` 级投影）；header = `VIDEO · 平台` eyebrow + `#m-title` + `#m-meta` + 44px 圆形 `#i-close` 关闭按钮（四语 `aria-label`）；`#m-stage` 为深墨 16:9 `.vstage`（模糊封面 `.vstage-poster` 预案 + 旋转装载指示 `.vstage-load`，iframe `load` 后加 `.is-ready` 隐藏指示）；官方 iframe `tabindex="-1"`，参数由 `data-embed` 保留（`hideCoverInfo=1&danmaku=0&high_quality=1&autoplay=0&muted=0&as_wide=1` + `cid`），点击打开 60ms 后懒挂载、关闭（×/Esc/遮罩）**立即清空 `#m-stage`/`#m-foot` 卸载 iframe** 并恢复 BGM、背景滚动与焦点；`#m-foot` 复用 `buildFoot(item,"modal")`（原平台外链 `pill-link primary`、平台 `mnote`、`#btn-share` 分享卡，分享窗层级高于弹窗）。打开后焦点入 `.modal-close`，`trapFocus()` 显式循环关闭 → 外链 → 分享；无 embed 时显示 `player.noEmbed` 提示。
+- **移动端**：≤640px 弹窗变为底部详情 sheet（全宽、上圆角 20px、顶部拖拽条、`max-height 94vh` 可滚动、底栏含 safe-area），关闭按钮 40px；四语布局一致；横屏矮屏居中滚动，关闭按钮始终在视口内。
+- **i18n**：Batch 5 新增 4 键（共 208 键，四语一致）：`videos.series`、`videos.seriesFilter`、`videos.seriesHint`、`videos.pinned`。
+- **QA**：新增 `scripts/qa/videos_audit.py`（四语×5 宽度矩阵、系列联动、组合计数 `2023+吴越春秋=10`、空态 `2021+日月长明=0`、展开 24→36、排序+方向、时间轴自动时间排序与唯一年份标记、模拟 3 枚置顶徽标、弹窗 iframe 参数/焦点循环/分享层级/×/Esc/遮罩卸载与回焦、noEmbed、移动 sheet、横屏）。
+
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
@@ -171,6 +186,7 @@ py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页�
 | Batch 3 | ✅ | 首页重做：自设透明立绘 Hero、数字带、目录三行、编辑式精选（吴语区分）、Folio 轮播、章节化区块、文集/项目目录行、首图优先级与懒加载 |
 | 配色修订 | ✅ | 同日按用户反馈全面回归原站/吴语两站蓝白配色：冷白底 `#f4f9fd`、原站蓝 `#2980b9/#1d6fa5/#1a5276`、萤火青少量；移除暖黄纸底与朱红（含 hero 线稿改深蓝 alpha）。详见 `工作记录/2026-12-28-配色修订-回归原站蓝白.md` |
 | Batch 4 | ✅ | 音乐页两栏目录（sticky 当前曲目 / 标题统计播放全部列表）、筛选排序气泡化与单行滚动；底部 Dock 播放器 + 全屏聆听室替换旧左右双浮层；歌词三格式/译文/音质/分享/加入 BGM/失败降级/键盘焦点/减动效；`music_audit.py` 37 项 0 问题 |
-| Batch 5+ | 待办 | 视频/文集项目页/统计关于/搜索弹层/工程拆分/审计 |
+| Batch 5 | ✅ | 视频页编辑式页头 + 系列合集 spotlight 联动筛选 + 单行气泡筛选/排序/视图；16:9 序号/合集/置顶卡片重设计；排序 FLIP、时间轴自动时间排序；纸白详情 sheet + 深墨舞台视频弹窗（懒挂载/立即卸载/焦点循环/Focus Trap/分享/外链/移动 bottom sheet）；`videos_audit.py` 27 项 0 问题 |
+| Batch 6+ | 待办 | 文集/项目页、统计/关于页、搜索弹层、工程拆分、审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

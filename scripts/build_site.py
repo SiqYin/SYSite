@@ -698,7 +698,9 @@ class Builder:
             "a11y_close": esc(self.t("a11y.close")),
             "mnav": "".join(mnav), "mlang": "".join(mlang_items), "draw_links": "".join(draw_links),
             "player_shell": self.player_shell(),
-            "body_class": "home-page" if page == "index" else ("music-page" if page == "music" else ""),
+            "body_class": ("home-page" if page == "index" else
+                           ("music-page" if page == "music" else
+                            ("videos-page" if page == "videos" else ""))),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
                                     separators=(",", ":")),
         }
@@ -1227,6 +1229,147 @@ class Builder:
              no, img, esc(it["title"]), album_html, dur_html, esc(it["url"]), esc(label), esc(it["title"]),
              esc(label))
 
+    # ---------- 视频页（Batch 5：页头 + 系列合集 spotlight + 重设计卡片 + 网格/时间轴） ----------
+    def video_card(self, it, idx, delay=0):
+        """视频页卡片：16:9 封面（序号/合集/置顶/时长）+ 标题 + 播放/日期；保留全部 [data-play] 与筛选排序钩子。"""
+        st = it.get("stats") or {}
+        heat = st.get("play") or 0
+        dd = fmt_date(it.get("publishedAt"))
+        title = it.get("title") or ""
+        cover = it.get("cover")
+        dur = fmt_duration(it.get("durationSec"))
+        year = dd[:4]
+        colls = it.get("collections") or []
+        coll = colls[0] if colls else ""
+        embed = bili_embed((it.get("embed") or {}).get("bvid") or it["nativeId"],
+                           (it.get("embed") or {}).get("cid"))
+        qr = "assets/qr/" + self.qr_name(it)
+        qrm = qr_matrix_b64(it.get("url") or "")
+        plat = PLATFORM_LABEL.get(it["platform"], "")
+        label = self.t("player.openSource")
+        bits = []
+        if heat:
+            bits.append("%s %s" % (fmt_num(heat), self.t("meta.play")))
+        if dd:
+            bits.append(dd)
+        meta = " · ".join(bits)
+        no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
+        badges = []
+        if it.get("pinned"):
+            badges.append('<span class="vcard-pin">%s</span>' % esc(self.t("videos.pinned")))
+        if coll:
+            badges.append('<span class="vcard-coll">%s</span>' % esc(coll))
+        badge_html = ('<span class="vcard-badges">%s</span>' % "".join(badges)) if badges else ""
+        img = ('<img src="%s%s" alt="%s" loading="lazy" decoding="async">'
+               % (self.prefix, esc(cover), esc(title)) if cover else "")
+        dur_html = '<span class="dur num">%s</span>' % esc(dur) if dur else ""
+        play_bits = []
+        if heat:
+            play_bits.append('<span class="vcard-play"><svg class="ic ic-fill ic-sm" viewBox="0 0 24 24" aria-hidden="true">'
+                             '<use href="#i-play"></use></svg>%s %s</span>'
+                             % (fmt_num(heat), esc(self.t("meta.play"))))
+        if dd:
+            play_bits.append('<span class="vcard-date num">%s</span>' % esc(dd))
+        meta_html = '<span class="vcard-dot" aria-hidden="true"></span>'.join(play_bits)
+        return (
+            '<article class="vcard rise%s" data-delay="%d" data-play="1" data-kind="video" tabindex="0" role="button" '
+            'data-ts="%d" data-heat="%d" data-qr="%s" data-qrm="%s" data-f-year="%s" data-f-coll="%s" '
+            'data-title="%s" data-meta="%s" data-embed="%s" data-source="%s" '
+            'data-source-label="%s" data-platform="%s">'
+            '<div class="card-cover vcard-cover">%s'
+            '<span class="vcard-no num" aria-hidden="true">%s</span>%s%s'
+            '<span class="play-hint" aria-hidden="true"><span class="ring">'
+            '<svg class="ic ic-fill" viewBox="0 0 24 24"><use href="#i-play"></use></svg></span></span>'
+            '</div>'
+            '<div class="card-body vcard-body"><h3 class="card-title vcard-title">%s</h3>'
+            '<div class="card-meta vcard-meta">%s</div></div>'
+            '</article>'
+        ) % ((" is-pinned" if it.get("pinned") else ""), delay,
+             to_epoch(it.get("publishedAt")), int(heat or 0), esc(qr), esc(qrm), esc(year),
+             esc("|".join(colls)), esc(title), esc(meta), esc(embed), esc(it["url"]), esc(label), esc(plat),
+             img, no, badge_html, dur_html, esc(title), meta_html)
+
+    def videos_body(self):
+        """视频页：编辑式页头 + 系列合集 spotlight + 单行气泡筛选 + 排序/视图 + 重新设计的 16:9 卡片网格。"""
+        d = self.data()
+        vids = d["videos"]
+        n = len(vids)
+        total_play = sum((v.get("stats") or {}).get("play") or 0 for v in vids)
+        total_sec = sum((v.get("durationSec") or 0) for v in vids)
+        years = sorted({fmt_date(v.get("publishedAt"))[:4] for v in vids if fmt_date(v.get("publishedAt"))})
+        yr = ("%s — %s" % (years[0], years[-1])) if len(years) > 1 else (years[0] if years else "")
+        used = set()
+        for v in vids:
+            for c in v.get("collections") or []:
+                used.add(c)
+        series = [c for c in self.collections
+                  if ((c.get("titleSrc") or c.get("title")) in used)]
+        facts = [
+            (str(n), self.t("unit.videos")),
+            (fmt_num(total_play), self.t("stats.totalPlay")),
+            ("%.1f" % (total_sec / 3600.0), self.t("stats.hours")),
+            (str(len(series)), self.t("filter.collection")),
+        ]
+        fact_html = "".join('<span class="videos-fact"><b class="num">%s</b><span>%s</span></span>'
+                            % (esc(v), esc(k)) for v, k in facts)
+        series_cards = []
+        for i, c in enumerate(series):
+            src = c.get("titleSrc") or c.get("title") or ""
+            disp = c.get("title") or src
+            cover = c.get("cover") or ""
+            cnt = sum(1 for v in vids if src in (v.get("collections") or [])) or (c.get("itemCount") or 0)
+            desc = c.get("description") or self.t("section.videos.sub")
+            simg = ('<img src="%s%s" alt="" loading="lazy" decoding="async">'
+                    % (self.prefix, esc(cover)) if cover else "")
+            series_cards.append(
+                '<button class="series-card rise" type="button" data-series-filter="%s" '
+                'aria-pressed="false" data-delay="%d">'
+                '<span class="series-cover">%s<span class="series-count"><b class="num">%d</b> %s</span></span>'
+                '<span class="series-body"><span class="series-kicker">SERIES %02d</span>'
+                '<span class="series-title">%s</span>'
+                '<span class="series-desc">%s</span>'
+                '<span class="series-cta">%s'
+                '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"></use></svg>'
+                '</span></span></button>'
+                % (esc(src), i * 70, simg, cnt, esc(self.t("unit.videos")), i + 1, esc(disp),
+                   esc(desc), esc(self.t("videos.seriesFilter"))))
+        series_html = ""
+        if series_cards:
+            series_html = (
+                '<div class="series-spotlight">'
+                '<div class="series-head"><span class="eyebrow">SERIES</span><h2>%s</h2>'
+                '<span class="series-hint">%s</span></div>'
+                '<div class="series-grid">%s</div></div>'
+                % (esc(self.t("videos.series")), esc(self.t("videos.seriesHint")), "".join(series_cards)))
+        cards = "".join(self.video_card(v, i, delay=min(i, 10) * 26) for i, v in enumerate(vids))
+        filters = (self.filter_row("year", self.year_options(vids))
+                   + self.filter_row("coll", self.coll_options(vids), label_key="filter.collection"))
+        return (
+            '<section class="section videos-sec" id="videos"><div class="wrap">'
+            '<a class="crumb videos-crumb" href="%s">← %s</a>'
+            '<header class="videos-head rise">'
+            '<div class="videos-head-top"><span class="eyebrow">VIDEO ARCHIVE</span>'
+            '<span class="videos-years num">%s</span></div>'
+            '<h1 class="videos-title">%s</h1>'
+            '<p class="videos-tagline">%s</p>'
+            '<div class="videos-facts">%s</div>'
+            '</header>'
+            '%s'
+            '<div class="videos-tools">'
+            '<div class="videos-filters">%s</div>'
+            '<div class="videos-toolbar">%s%s'
+            '<span class="videos-countline"><span id="videos-count" class="num" data-count-for="videos" '
+            'data-total="%d">%d / %d</span><span>%s</span></span>'
+            '</div></div>'
+            '<div class="grid videos vgrid" data-sortable="videos" data-filterable="videos" data-reveal="24">%s</div>'
+            '%s'
+            '<p class="filter-empty is-hidden" data-empty-for="videos">%s</p>'
+            '</div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(yr), esc(self.t("nav.videos")),
+             esc(self.t("section.videos.sub")), fact_html, series_html, filters,
+             self.sortbar("videos"), self.view_switch(), n, n, n, esc(self.t("unit.videos")),
+             cards, self.more_button(24, n), esc(self.t("filter.none")))
+
     def music_body(self):
         """音乐页：左 sticky 大封面/当前曲目信息，右标题/统计/播放全部/筛选排序/列表行。"""
         d = self.data()
@@ -1404,14 +1547,7 @@ class Builder:
     def page_body(self, page):
         d = self.data()
         if page == "videos":
-            return [self.section("videos",
-                                 [self.media_card(v, delay=min(i, 10) * 30) for i, v in enumerate(d["videos"])],
-                                 cls="videos", sub="%d %s" % (len(d["videos"]), self.t("unit.videos")),
-                                 reveal=24, right=self.view_switch() + self.sortbar("videos"),
-                                 sortable="videos", filterable="videos",
-                                 filters=self.filter_row("year", self.year_options(d["videos"]))
-                                         + self.filter_row("coll", self.coll_options(d["videos"]),
-                                                           label_key="filter.collection"))]
+            return [self.videos_body()]
         if page == "music":
             return [self.music_body()]
         if page == "projects":
@@ -1664,7 +1800,7 @@ class Builder:
             else:
                 body = "".join(self.page_body(page))
                 title = "%s · %s" % (self.t("nav.%s" % page), self.t("site.name"))
-            if page != "music":
+            if page not in ("music", "videos"):
                 body = self.page_head(page) + body
             p = os.path.join(self.out_dir(), page + ".html")
             with open(p, "w", encoding="utf-8") as f:
@@ -1800,12 +1936,18 @@ SHELL = """<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 视频弹窗（音频不走这里：音频走底部 Dock 与全屏聆听室） -->
+<!-- 视频详情弹窗（音频走底部 Dock 与全屏聆听室，不进这里） -->
 <div class="modal-mask" id="modal">
-  <div class="modal" role="dialog" aria-modal="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="modal-head">
-      <div><h3 id="m-title"></h3><div class="mmeta" id="m-meta"></div></div>
-      <button class="modal-close" aria-label="close">&times;</button>
+      <div class="modal-head-main">
+        <span class="modal-eyebrow"><span class="eyebrow">VIDEO</span><span class="modal-kicker">Bilibili</span></span>
+        <h3 id="m-title"></h3>
+        <div class="mmeta" id="m-meta"></div>
+      </div>
+      <button class="modal-close" type="button" aria-label="%(a11y_close)s" title="%(a11y_close)s">
+        <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
     </div>
     <div class="modal-stage" id="m-stage"></div>
     <div class="modal-foot" id="m-foot"></div>
