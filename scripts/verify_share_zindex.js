@@ -7,7 +7,9 @@ const fs = require("fs");
 const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 
-function read(p) { return fs.readFileSync(path.join(ROOT, p), "utf8"); }
+function read(p) {
+  return fs.readFileSync(path.join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
+}
 function must(name, ok) {
   console.log((ok ? "PASS" : "FAIL") + " - " + name);
   if (!ok) process.exitCode = 1;
@@ -16,7 +18,7 @@ function joinApp() {
   const dir = path.join(ROOT, "src", "scripts", "app");
   if (!fs.existsSync(dir)) return "";
   return fs.readdirSync(dir).filter(f => f.endsWith(".js")).sort()
-    .map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("");
+    .map(f => read(path.join("src", "scripts", "app", f))).join("");
 }
 function block(css, selector, prop) {
   const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
