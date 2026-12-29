@@ -1,6 +1,6 @@
 # 雪萤小驿 · 设计系统（晴蓝 · 流泡）
 
-> 版本：Batch 1 建立（2026-12-28）；**配色修订（同日，用户反馈后）**：全面回归原版小站与吴语字音查询站/韵图站的蓝白体系，弃用暖黄纸底与朱红。
+> 版本：Batch 1 建立（2026-12-28）；配色修订（同日）回归原站与吴语两站蓝白体系；**Batch 11（2026-12-29）** 按 WCAG AA 微调辅助/主蓝令牌并固定 transform/opacity 动效体系。
 > 风格来源：友站 `richard-of-reverie.uk` 的编辑排版气质（仅版式/字体节奏，不照搬其色系）+ 本号 `wugniu_zyinzozin` / `wugniu_yundu` / 原版小站的 Material You 蓝白配色、气泡滑行、多语言等高与霞鹜文楷全覆盖经验；不复制参考站插画、文案或版式细节。
 
 ## 1. 气质与原则
@@ -24,8 +24,8 @@
 | `--c-ink` | `#1a2a3a` | 主文字（原站 `--ink`） |
 | `--c-ink-2` | `#1a5276` | 深蓝标题/强调（原站 `--blue-800`） |
 | `--c-ink-3` | `#3d5871` | 正文次级（原站 `--ink-soft`） |
-| `--c-ink-soft` / `--c-ink-faint` | `#5b7f9e` / `#7a99b5` | 辅助/微弱信息（原站 `--muted/--faint`） |
-| `--c-accent` | `#2980b9` | 原站主蓝：印章、eyebrow、编号、当前底线、主按钮（原朱红位置） |
+| `--c-ink-soft` / `--c-ink-faint` | `#46657e` / `#4c6d88` | 辅助/微弱信息（Batch 11 按 WCAG AA 加深；对白底/冷白底/浅蓝面均 ≥4.8） |
+| `--c-accent` | `#2472a8` | 主蓝（Batch 11 由 #2980b9 微调以满足白字/文字对比 ≥4.5）：印章、eyebrow、编号、当前底线、主按钮（原朱红位置） |
 | `--c-accent-2` | `#1d6fa5` | 主蓝 hover / 链接（原站 `--blue-700`） |
 | `--c-accent-deep` | `#1a5276` | 深蓝胶囊/toast/页脚分享等（原站 `--blue-800`） |
 | `--c-firefly` / `-soft` | `#3fb6a8` / `#c8eae4` | 原站萤火青：仅正常状态点/BGM 轻点缀 |
@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 8 重建后 Content 2557 字 / 594KB、Lyrics 1255 字 / 286KB、Ext 13 片约 7.0MB（覆盖 30422 码位；搜索/分享/BGM 新文案进入 Content）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 11 重建后 Content **2432 字 / 569KB**（排除 HTML/CSS/JS 注释取字）、Lyrics 1315 字 / 299KB、Ext 13 片约 7.0MB（覆盖 30422 码位）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -101,11 +101,11 @@
   - `fonts.css`（自动生成：霞鹜文楷三层 + 拉丁字体）
   - `tokens.css`（设计令牌 + 旧版兼容令牌）
   - `base.css`（重置/表单继承/冷白底/选区/焦点/滚动条/淡蓝纹理与图标工具）
-  - `legacy.css`（**迁移期桥接**：改版前全部旧页面样式，Batch 2–8 按模块迁出并删除，Batch 9 前清空）
-  - `layout.css`、`components.css`、`pages.css`、`overlays.css`、`player.css`、`motion.css`、`responsive.css`（新模块，按批写入）
-- 合并顺序（`build_site.py` 的 `STYLE_MODULES`）：
-  `tokens → base → legacy → layout → components → pages → overlays → player → motion → responsive`，随后前置 `fonts.css`，统一输出 `dist/assets/css/main.css`；字体 URL 追加哈希查询串，HTML 引用 `main.css?v=<hash>`。
-- 构建：`py -3 scripts/build_site.py`（产出 `dist/`，32 HTML）；字体生成 `py -3 scripts/build_font.py`（需 fontTools，找不到本地字体包时保留已有字体文件）。
+  - `legacy.css`（迁移期桥接，现 532 行：Batch 9 清 `.page-head`/旧统计块，Batch 11 删除未引用旧 Hero/音频行/置顶/关于卡/排序动画，剩余为多页仍复用的旧基础组件）
+  - `layout.css`、`components.css`、`pages-home.css`、`pages-media.css`、`pages-content.css`、`pages-data.css`、`overlays.css`、`player.css`、`motion.css`、`responsive.css`（新模块；原 `pages.css` 在 Batch 9 按页面拆为四模块）
+- 合并顺序（`scripts/render/templates.py` 的 `STYLE_MODULES`）：
+  `tokens → base → legacy → layout → components → pages-home → pages-media → pages-content → pages-data → overlays → player → motion → responsive`，随后前置 `fonts.css`，统一输出 `dist/assets/css/main.css`（dist 不再拷贝原始模块）；字体 URL 追加哈希查询串，HTML 引用 `main.css?v=<hash>`。
+- 构建：`py -3 scripts/build_site.py`（薄入口 → `scripts/render/cli.py`，产出 `dist/`，32 HTML、约 465 文件/27.3MB）；字体生成 `py -3 scripts/build_font.py [--report <json>]`（需 fontTools，找不到本地字体包时保留已有字体文件）；`build_assets.py` 额外只增派生 `src/assets/hero-hd/*-hd.webp`；JS 由 `src/scripts/app/*.js` 排序拼接为 `dist/assets/js/app.js`。
 - 首屏性能约束：preload 仅 `lxgw-wenkai-content.woff2`；拉丁字体已 `font-display: swap` 且按需加载；图片除首屏前几张外懒加载（既有构建逻辑保留）。
 
 ## 9. QA 命令（本地）
@@ -223,6 +223,8 @@ py -3 scripts/qa/search_overlay_audit.py --out "D:\...\截图\batchN\overlay" # 
 - **Overlay 统一**：`body.ov-lock { overflow:hidden }` 由 `syncOvLock()` 维护（分享/搜索面板/BGM 抽屉）；`trapFocus()` 选择器加入 `input/select/textarea` 并显式列表循环；Esc 优先级 share → search-pop → room → modal → bgm；`bringToFront SEL` 增 `#bgm-dim/#search-pop`；`tryAutoStart` 手势排除 `#search-pop/#bgm-dim`；`prefers-reduced-motion` 关闭新弹层过渡/动画。
 - **OG 分享图（`scripts/build_og.py` 重设计，28 张 1200×630 JPEG）**：纸白卡片 + 左侧原站蓝书脊 + 左上蓝印「雪」与站名/网址 + 右上页面标签胶囊 + 大标题（自动缩字号）+ 蓝色短横线 & 萤火青点 + 副标题最多两行 + 左下作者与 `page / code` + 右下虚线邮票框（蓝印「雪螢」+ POSTCARD + 雪螢ノ駅 + `No.`）；样式与「晴蓝 · 流泡」一致。
 - **i18n**：Batch 8 新增 8 键（共 **223 键**，四语一致）：`search.loading / triggerHint / upDown / enter / esc / viewAll`、`filter.type`、`share.copyLink`。
+- **可访问性与性能（Batch 11）**：文本令牌 `--c-ink-soft #46657e`、`--c-ink-faint #4c6d88`、`--c-accent/--blue-600 #2472a8`（全站 WCAG AA）；关闭态弹层 `inert + aria-hidden=true`；skip-link 用 transform；关键帧与过渡统一 transform/opacity（进度/气泡/加载条 scaleX）；Hero 512 派生；字体首屏取字排除 HTML/CSS/JS 注释（Content 2432 字/569KB）；新增 `scripts/qa/a11y_perf_audit.py`。
+- **多端与安全区（Batch 10）**：`viewport-fit=cover`；左右安全区覆盖顶栏/底栏/页脚/移动抽屉/聆听室内容/BGM 面板/弹窗遮罩/搜索浮层/询问气泡/移动 Dock；≤600px 首页筛选行与音乐/视频工具条单行横向滚动；视频系列标题/描述与视频弹窗标题预留固定两行，统计标签/关于平台行在 320px 预留一致高度；触摸媒体查询下 `.pill-link/.folio-tab/.folio-arrow` ≥44px；新增 `scripts/qa/matrix_audit.py` 覆盖 4 语×8 宽度×8 页与组件/横屏/安全区，0 问题 0 一致性差异。
 - **QA**：新增 `scripts/qa/search_overlay_audit.py`（四语×5 宽度搜索页矩阵、面板 `/`/Ctrl K/Header、分组/气泡/高亮/键盘 Enter 视频与音频、Esc 回焦、遮罩、空态/失败态、焦点循环；搜索页 URL 参数与组合计数对索引一致、视频/音频点播、外链；分享尺寸/蓝印像素扫描/复制/下载/Esc 最上层/遮罩/焦点；BGM 抽屉桌面右侧/移动底部、dim/锁/焦点/Esc/遮罩/模式/播放单删除记忆刷新保持/询问气泡；减动效；OG 28 张 1200×630）。
 
 ## 10. 迁移状态（随批更新）
@@ -238,6 +240,9 @@ py -3 scripts/qa/search_overlay_audit.py --out "D:\...\截图\batchN\overlay" # 
 | Batch 6 | ✅ | 文集页杂志目录（4 栏目卡 + 65 行：编号/日期/栏目/标题/摘要/封面/箭头，移动端单列）；项目页精选项目 2 列加权（pinOrder 0→5）+ 38 行目录（线性图标/名称/描述/语言·Star·日期/外链）；`content_audit.py` 12 项 0 问题 / 54 张 |
 | Batch 7 | ✅ | 统计页：3×3 大数字概览 + 年度堆叠趋势（蓝阶/萤火青）+ 平台分布 + Top10（保留播放钩子）；关于页：陈述式首屏 + 蓝印署名 + 平台目录行（本地头像/handle/指标/外链）+ 数据概览；原文逐字保留；`stats_about_audit.py` 16 项 0 问题 / 55 张 |
 | Batch 8 | ✅ | 搜索命令面板（`/`、Ctrl K、Header）+ 独立搜索页统一版式；分享明信片（纸卡 + 蓝印 + 二维码 + 复制）+ OG 28 张重绘；BGM 抽屉（桌面右抽屉/移动底部抽屉 + 记忆修正）；Dialog/Overlay 统一（ov-lock、焦点陷阱、Esc 优先级、遮罩）；`search_overlay_audit.py` 41 项 0 问题 / 36 张 |
-| Batch 9+ | 待办 | 工程拆分（app.js 模块化）、legacy.css 清空、可访问性/性能审计、合并 `main` 与发布 |
+| Batch 9 | ✅ 完成 | 工程拆分（render/*、app 5 片段、pages 四模块）、workflow v1.530、hero-hd 派生、校验脚本更新；9 套审计 0 问题 |
+| Batch 10 | ✅ 完成 | 四语 × 多端专项：8 宽度矩阵 256 页态 0 问题、跨语言组件高度一致、横屏/触摸/安全区、11 项细节修复；`matrix_audit.py` 0 问题 / 256 张 |
+| Batch 11 | ✅ 完成 | 可访问性/动效/性能：对比度 AA、inert/aria-hidden、动画只 transform/opacity、Content 569KB、Hero 512 派生、legacy 清理；`a11y_perf_audit.py` 0 问题 |
+| Batch 12+ | 待办 | 回归、部署、文档、合并 `main` 与发布 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。
