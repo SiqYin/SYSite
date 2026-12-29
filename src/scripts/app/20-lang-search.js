@@ -99,26 +99,20 @@
   }
 
   /* ==================== 移动端底部导航 / “更多”抽屉 ==================== */
+  var closeMobileDrawer = null;
   function bindMobileNav() {
     var more = document.getElementById("mnav-more");
     var drawer = document.getElementById("mdrawer");
     if (!more || !drawer) return;
     var closeBtn = document.getElementById("mdrawer-close");
     var prevFocus = null;
-    function setLock(on) {
-      document.documentElement.classList.toggle("drawer-open", on);
-      document.body.classList.toggle("drawer-open", on);
-    }
-    function focusables() {
-      return drawer.querySelectorAll('a[href], button:not([disabled])');
-    }
     function openDrawer() {
       prevFocus = document.activeElement;
       drawer.classList.add("open");
       drawer.removeAttribute("inert");
       drawer.setAttribute("aria-hidden", "false");
       more.setAttribute("aria-expanded", "true");
-      setLock(true);
+      syncBodyLock();
       if (closeBtn && closeBtn.focus) closeBtn.focus();
     }
     function closeDrawer() {
@@ -127,9 +121,10 @@
       drawer.setAttribute("aria-hidden", "true");
       drawer.setAttribute("inert", "");
       more.setAttribute("aria-expanded", "false");
-      setLock(false);
+      syncBodyLock();
       if (prevFocus && prevFocus.focus) prevFocus.focus();
     }
+    closeMobileDrawer = closeDrawer;
     more.addEventListener("click", openDrawer);
     if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
     drawer.addEventListener("click", function (e) {
@@ -151,17 +146,6 @@
         rememberLocale(raw);
       });
     }
-    document.addEventListener("keydown", function (e) {
-      if (!drawer.classList.contains("open")) return;
-      if (e.key === "Escape") { e.preventDefault(); closeDrawer(); return; }
-      if (e.key === "Tab") {
-        var list = focusables();
-        if (!list.length) return;
-        var first = list[0], last = list[list.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    });
     window.addEventListener("resize", function () {
       if (window.innerWidth > 900) closeDrawer();
     });
@@ -218,15 +202,14 @@
       if (titleEl) titleEl.textContent = s.getAttribute("data-title") || "";
       if (metaEl) metaEl.textContent = s.getAttribute("data-meta") || "";
     }
-    function step(delta) { go(idx + delta); }
+    function step(delta) { go(idx + delta); start(); }
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
     function start() {
       stop();
       if (reducedMotion() || slides.length < 2) return;
       timer = setInterval(function () {
         if (paused || document.hidden || !root.offsetParent) return;
-        var m = document.getElementById("modal");
-        if (m && m.classList.contains("open")) return;
+        if (document.querySelector("#modal.open,#room.open,#search-pop.open,#share-modal.open,#bgm-panel.open")) return;
         step(1);
       }, 6000);
     }
@@ -237,7 +220,7 @@
     if (next) next.addEventListener("click", function () { step(1); });
     for (var k = 0; k < tabs.length; k++) {
       (function (tab, i) {
-        tab.addEventListener("click", function () { go(i); });
+        tab.addEventListener("click", function () { go(i); start(); });
         tab.addEventListener("keydown", function (e) {
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
@@ -245,6 +228,7 @@
             var d = e.key === "ArrowRight" ? 1 : -1;
             var ni = (i + d + tabs.length) % tabs.length;
             go(ni);
+            start();
             tabs[ni].focus();
           }
         });
@@ -301,16 +285,22 @@
 
   /* ==================== 站内搜索 ==================== */
   /* ==================== 搜索：共用渲染 + 独立页 + 命令面板 ==================== */
-  var PLAT_LABEL = { bilibili: "哔哩哔哩", netease: "网易云音乐", github: "GitHub" };
+  function platLabel(pl) {
+    if (!pl) return "";
+    var k = "platform." + pl;
+    var v = t(k);
+    return v === k ? pl : v;
+  }
   function searchTypeLabel(k) {
     return t({ video: "nav.videos", audio: "nav.music", post: "nav.articles", project: "nav.projects" }[k] || "search.allTypes");
   }
   function searchMark(text, q) {
-    var safe = esc(text);
-    if (!q) return safe;
-    var i = safe.toLowerCase().indexOf(q.toLowerCase());
-    if (i < 0) return safe;
-    return safe.slice(0, i) + "<em>" + safe.slice(i, i + q.length) + "</em>" + safe.slice(i + q.length);
+    var raw = String(text == null ? "" : text);
+    var ql = String(q || "").trim();
+    if (!ql) return esc(raw);
+    var i = raw.toLowerCase().indexOf(ql.toLowerCase());
+    if (i < 0) return esc(raw);
+    return esc(raw.slice(0, i)) + "<em>" + esc(raw.slice(i, i + ql.length)) + "</em>" + esc(raw.slice(i + ql.length));
   }
   function searchSortHits(list, ql) {
     return list.slice().sort(function (a, b) {
@@ -355,7 +345,7 @@
       return '<article class="sres sres-play" data-play="1" data-kind="' + kind + '" tabindex="0" role="button"' +
         ' data-title="' + attr(it.t) + '" data-meta="' + attr(it.m) + '"' +
         ' data-embed="' + attr(it.e) + '" data-source="' + attr(it.u) + '"' +
-        ' data-source-label="' + attr(it.l) + '" data-platform="' + attr(PLAT_LABEL[it.pl] || it.pl) + '">' +
+        ' data-source-label="' + attr(it.l) + '" data-platform="' + attr(platLabel(it.pl)) + '">' +
         inner + "</article>";
     }
     return '<a class="sres" href="' + attr(it.u) + '" target="_blank" rel="noopener noreferrer">' + inner + "</a>";
@@ -452,7 +442,7 @@
     closeSearchPop();
     if (it.k === "video" || it.k === "audio") {
       openModal({ kind: it.k, title: it.t, meta: it.m, embed: it.e, source: it.u, sourceLabel: it.l,
-        platform: PLAT_LABEL[it.pl] || it.pl, cover: it.c });
+        platform: platLabel(it.pl), cover: it.c });
     } else {
       window.open(it.u, "_blank", "noopener,noreferrer");
     }
@@ -510,9 +500,11 @@
       b.addEventListener("click", function (e) { e.preventDefault(); closeSearchPop(); });
     });
     function kick() {
-      if (!SP.index && !SP.pending && !SP.failed) {
+      if (!SP.index && !SP.pending) {
+        SP.failed = false;
+        spRender();
         spLoadIndex().then(function () { if (SP.open) spRender(); }, function () { if (SP.open) spRender(); });
-      } else { SP.failed = false; spRender(); }
+      } else { spRender(); }
     }
     if (input) input.addEventListener("input", function () {
       SP.state.q = input.value;
@@ -546,13 +538,13 @@
     });
     pop.addEventListener("keydown", function (e) {
       var tgt = e.target;
+      var items = pop.querySelectorAll("#sp-results .sp-hit");
       if (e.key === "ArrowDown") { e.preventDefault(); spSetActive(SP.active + 1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); spSetActive(SP.active - 1); }
-      else if (e.key === "Home" && SP.hits.length && tgt && tgt.id === "sp-input") { e.preventDefault(); spSetActive(0); }
-      else if (e.key === "End" && SP.hits.length && tgt && tgt.id === "sp-input") { e.preventDefault(); spSetActive(SP.hits.length - 1); }
+      else if (e.key === "Home" && items.length && tgt && tgt.id === "sp-input") { e.preventDefault(); spSetActive(0); }
+      else if (e.key === "End" && items.length && tgt && tgt.id === "sp-input") { e.preventDefault(); spSetActive(items.length - 1); }
       else if (e.key === "Enter") {
         if (tgt && tgt.closest && tgt.closest(".sp-more,.sp-close")) return;
-        var items = pop.querySelectorAll("#sp-results .sp-hit");
         if (!items.length) return;
         e.preventDefault();
         var active = items[SP.active >= 0 ? SP.active : 0];
@@ -589,6 +581,7 @@
     var state = { q: "", type: "", year: "" };
     var data = null, failed = false;
     var LIMIT = 60;
+    var shownLimit = LIMIT;
 
     function syncChips() {
       var rows = page.querySelectorAll(".filter-row");
@@ -634,11 +627,23 @@
         return !(ql && (it.s || "").indexOf(ql) === -1);
       });
       hit = searchSortHits(hit, q.toLowerCase());
-      note.textContent = t("search.count").replace("{n}", String(hit.length));
+      var showN = Math.min(hit.length, shownLimit);
+      var msg = t("search.count").replace("{n}", String(hit.length));
+      if (hit.length > showN) {
+        msg += " · " + t("search.showing").replace("{shown}", String(showN)).replace("{total}", String(hit.length));
+      }
+      note.textContent = msg;
       if (!hit.length) { results.innerHTML = '<div class="sres-empty">' + esc(t("search.empty")) + "</div>"; return; }
-      results.innerHTML = hit.slice(0, LIMIT).map(function (it) { return searchResHtml(it, q); }).join("");
+      var html = hit.slice(0, showN).map(function (it) { return searchResHtml(it, q); }).join("");
+      if (hit.length > showN) {
+        html += '<div class="more-row"><button class="pill-link ghost" type="button" id="search-more">' +
+          esc(t("more.expand")) + ' (' + showN + ' / ' + hit.length + ')</button></div>';
+      }
+      results.innerHTML = html;
+      var sm = document.getElementById("search-more");
+      if (sm) sm.addEventListener("click", function () { shownLimit += LIMIT; render(); });
     }
-    input.addEventListener("input", function () { state.q = input.value; render(); });
+    input.addEventListener("input", function () { state.q = input.value; shownLimit = LIMIT; render(); });
     var rows = page.querySelectorAll(".filter-row");
     for (var i = 0; i < rows.length; i++) {
       (function (row) {
@@ -647,6 +652,7 @@
           var btn = e.target.closest(".chip-btn");
           if (!btn) return;
           state[kind] = btn.getAttribute("data-value");
+          shownLimit = LIMIT;
           syncChips();
           render();
         });
@@ -699,7 +705,114 @@
     onScroll();
     var brand = document.querySelector(".brand");
     if (brand && (location.pathname.endsWith("/") || location.pathname.endsWith("index.html"))) {
-      brand.addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      brand.addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); });
+    }
+  }
+
+  /* ==================== 首页低功耗萤火青粒子 Canvas ====================
+     契合「雪萤小驿」意象：桌面 18 粒 / 移动 10 粒；节流 ~30fps；
+     页面失焦或 Hero 滚出视口立即暂停 RAF；prefers-reduced-motion 下不启动。 */
+  function bindFireflies() {
+    var cv = document.getElementById("hero-fireflies");
+    if (!cv || reducedMotion()) return;
+    var ctx = cv.getContext && cv.getContext("2d");
+    if (!ctx) return;
+    var hero = cv.parentElement;
+    var w = 0, h = 0, dpr = 1;
+    var dots = [];
+    var raf = 0, active = true, inView = true, lastTs = 0;
+
+    function countForWidth() {
+      return window.innerWidth <= 768 ? 10 : 18;
+    }
+    function seed(n) {
+      dots = [];
+      for (var i = 0; i < n; i++) {
+        var isTeal = i % 3 !== 2;
+        dots.push({
+          x: Math.random() * (w || 1200),
+          y: Math.random() * (h || 600),
+          r: 1.6 + Math.random() * 2.6,
+          vx: (Math.random() - 0.5) * 0.22,
+          vy: -(0.10 + Math.random() * 0.22),
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.016 + Math.random() * 0.022,
+          sway: 0.35 + Math.random() * 0.55,
+          color: isTeal ? "63, 182, 168" : "111, 178, 220"
+        });
+      }
+    }
+    function resize() {
+      var rect = hero ? hero.getBoundingClientRect() : { width: window.innerWidth, height: 520 };
+      w = Math.max(240, Math.floor(rect.width));
+      h = Math.max(260, Math.floor(rect.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.floor(w * dpr);
+      cv.height = Math.floor(h * dpr);
+      cv.style.width = w + "px";
+      cv.style.height = h + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var want = countForWidth();
+      if (!dots.length || Math.abs(dots.length - want) > 3) seed(want);
+      else {
+        for (var i = 0; i < dots.length; i++) {
+          if (dots[i].x > w) dots[i].x = Math.random() * w;
+          if (dots[i].y > h) dots[i].y = Math.random() * h;
+        }
+      }
+    }
+    function tick(ts) {
+      if (!active || !inView || document.hidden || reducedMotion()) { raf = 0; return; }
+      raf = requestAnimationFrame(tick);
+      if (ts - lastTs < 32) return;   // ~30fps 低功耗节流
+      lastTs = ts;
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        d.phase += d.speed;
+        d.x += d.vx + Math.sin(d.phase * 0.8) * 0.16 * d.sway;
+        d.y += d.vy;
+        if (d.y < -18) { d.y = h + 14; d.x = Math.random() * w; }
+        if (d.x < -18) d.x = w + 14;
+        if (d.x > w + 18) d.x = -14;
+        var alpha = 0.22 + 0.56 * (0.5 + 0.5 * Math.sin(d.phase));
+        var gr = d.r * 5.2;
+        var grad = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, gr);
+        grad.addColorStop(0, "rgba(" + d.color + "," + (alpha * 0.82).toFixed(3) + ")");
+        grad.addColorStop(0.35, "rgba(" + d.color + "," + (alpha * 0.28).toFixed(3) + ")");
+        grad.addColorStop(1, "rgba(" + d.color + ",0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, gr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255," + (alpha * 0.9).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, Math.max(0.8, d.r * 0.45), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    function syncRun() {
+      if (active && inView && !document.hidden && !reducedMotion()) {
+        if (!raf) { lastTs = 0; raf = requestAnimationFrame(tick); }
+      } else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    }
+    resize();
+    syncRun();
+    var rTimer = 0;
+    window.addEventListener("resize", function () {
+      clearTimeout(rTimer);
+      rTimer = setTimeout(resize, 180);
+    });
+    document.addEventListener("visibilitychange", syncRun);
+    if ("IntersectionObserver" in window && hero) {
+      var io = new IntersectionObserver(function (entries) {
+        inView = entries.some(function (en) { return en.isIntersecting; });
+        syncRun();
+      }, { threshold: 0.02 });
+      io.observe(hero);
     }
   }
 

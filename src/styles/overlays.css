@@ -794,6 +794,7 @@ body.ov-lock { overflow: hidden; }
 }
 .bgp-bar .op-seek { width: 100%; margin-bottom: 8px; }
 .bgp-btns { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+#bgm-off.is-off { opacity: .48; }
 .op-btn.wide {
   width: auto;
   min-width: 58px;

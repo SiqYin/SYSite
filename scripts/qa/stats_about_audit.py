@@ -89,7 +89,7 @@ def expected_data():
             row["p"] += 1
     plats = {}
     for it in snap["items"]:
-        if (it.get("extra") or {}).get("isAlbum"):
+        if it["id"] in hidden or (it.get("extra") or {}).get("isAlbum"):
             continue
         plats[it["platform"]] = plats.get(it["platform"], 0) + 1
     total_items = len(videos) + len(songs) + len(posts) + len(projects)
@@ -343,6 +343,31 @@ def main():
             checks.append({"check": "desktop-console", "pass": not errs, "detail": errs[:4]})
             if errs:
                 issues.append({"kind": "console", "errors": errs[:5]})
+            ctx.close()
+
+            # ---------- 3.5) 英文站本地化核对 ----------
+            ctx = new_ctx(b, 1440, 900, "en", "en-US")
+            pg = ctx.new_page()
+            en_errs = []
+            attach(pg, en_errs)
+            pg.goto(base + "en/stats.html", wait_until="networkidle", timeout=45000)
+            pg.wait_for_timeout(350)
+            enst = pg.evaluate("""() => ({
+              bigs: [...document.querySelectorAll('.stat-big')].map(e => e.textContent.trim()),
+              plats: [...document.querySelectorAll('.stats-platform-block .plat-name')].map(e => e.textContent.trim())
+            })""")
+            check("en-stats-fmt-num", all(("万" not in v and "亿" not in v) for v in enst["bigs"]) and any(v.endswith("M") or v.endswith("K") for v in enst["bigs"]), enst["bigs"], "en")
+            check("en-stats-platform-names", set(enst["plats"]) == {"Bilibili", "NetEase Cloud Music", "GitHub"}, enst["plats"], "en")
+            pg.goto(base + "en/about.html", wait_until="networkidle", timeout=45000)
+            pg.wait_for_timeout(350)
+            enab = pg.evaluate("""() => ({
+              plats: [...document.querySelectorAll('.plat-row .plat-name')].map(e => e.textContent.trim()),
+              metrics: [...document.querySelectorAll('.plat-row .plat-metric b')].map(e => e.textContent.trim())
+            })""")
+            check("en-about-platform-names", enab["plats"] == ["Bilibili", "NetEase Cloud Music", "GitHub"], enab["plats"], "en")
+            check("en-about-metric-fmt-num", all(("万" not in v and "亿" not in v) for v in enab["metrics"]), enab["metrics"], "en")
+            if en_errs:
+                issues.append({"kind": "console", "locale": "en", "errors": en_errs[:5]})
             ctx.close()
 
             # ---------- 4) 移动端专项 ----------

@@ -87,7 +87,8 @@
   }
 
   function esc(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   /* ---------------- 折叠 ---------------- */
@@ -401,7 +402,13 @@
     var thumb = img ? '<span class="mini-thumb' + square + '"><img src="' + attr(img.getAttribute("src")) +
                       '" alt="" loading="lazy" decoding="async"></span>' : "";
     var rankCls = rank === 1 ? "" : (rank === 2 ? " r2" : " r3");
+    var song = card.getAttribute("data-song") || "";
+    var qr = card.getAttribute("data-qr") || "";
+    var qrm = card.getAttribute("data-qrm") || "";
     return '<button class="mini" type="button" data-play="1" data-kind="' + attr(kind) + '"' +
+           (song ? ' data-song="' + attr(song) + '"' : "") +
+           (qr ? ' data-qr="' + attr(qr) + '"' : "") +
+           (qrm ? ' data-qrm="' + attr(qrm) + '"' : "") +
            ' data-title="' + attr(title) + '" data-meta="' + attr(meta) + '"' +
            ' data-embed="' + attr(card.getAttribute("data-embed") || "") + '"' +
            ' data-source="' + attr(card.getAttribute("data-source") || "") + '"' +

@@ -292,10 +292,12 @@ main:focus { outline: none; }
   width: min(430px, calc(100% - 32px));
   padding-top: 0;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: transform var(--dur-slow) var(--ease), opacity var(--dur-mid) var(--ease);
+  transition: transform var(--dur-slow) var(--ease), opacity var(--dur-mid) var(--ease),
+              visibility 0s linear var(--dur-slow);
 }
-.ask-bgm.open { transform: none; opacity: 1; pointer-events: auto; }
+.ask-bgm.open { transform: none; opacity: 1; visibility: visible; pointer-events: auto; transition: transform var(--dur-slow) var(--ease), opacity var(--dur-mid) var(--ease), visibility 0s linear 0s; }
 .abk-box {
   display: flex;
   align-items: center;

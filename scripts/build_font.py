@@ -28,7 +28,7 @@
   src/styles/fonts.css                                @font-face 声明（build_site 会内联进 main.css）
 
 缺 fonttools/brotli、或缺字体包时自动跳过，页面回落到系统字体栈，不阻塞构建。
-字体包默认找 .cache/fonts/lxgw-wenkai-v1.522.zip，可用环境变量 LXGW_FONT_ARCHIVE 覆盖。
+字体包默认找 .cache/fonts/lxgw-wenkai-v1.530.zip，可用环境变量 LXGW_FONT_ARCHIVE 覆盖。
 """
 
 import argparse
@@ -49,7 +49,7 @@ SRC = os.path.join(ROOT, "src")
 SRC_FONTS = os.path.join(SRC, "assets", "fonts")
 FONTS_CSS = os.path.join(SRC, "styles", "fonts.css")
 CACHE = os.path.join(ROOT, ".cache", "fonts")
-DEFAULT_ARCHIVE = os.path.join(CACHE, "lxgw-wenkai-v1.522.zip")
+DEFAULT_ARCHIVE = os.path.join(CACHE, "lxgw-wenkai-v1.530.zip")
 
 # 无论内容如何都必须保留的字符（数字、拉丁、常用标点、单位）
 ALWAYS = (
@@ -112,21 +112,49 @@ def _strip_comments(path, text):
     if low.endswith(".html"):
         return re.sub(r"<!--[\s\S]*?-->", "", text)
     if low.endswith(".js"):
-        t = re.sub(r"/\*[\s\S]*?\*/", "", text)
-        # 只删整行 // 注释，避免误伤字符串里的 URL（https://…）
-        return re.sub(r"(?m)^\s*//[^\n]*$", "", t)
+        # 单遍扫描：跳过单引号/双引号字符串，安全剥离 /* ... */ 与 // ... 行尾注释
+        out = []
+        i, n = 0, len(text)
+        while i < n:
+            ch = text[i]
+            if ch in ("'", '"'):
+                q = ch
+                out.append(ch)
+                i += 1
+                while i < n:
+                    c2 = text[i]
+                    out.append(c2)
+                    i += 1
+                    if c2 == "\\" and i < n:
+                        out.append(text[i])
+                        i += 1
+                    elif c2 == q:
+                        break
+                continue
+            if ch == "/" and i + 1 < n and text[i + 1] == "*":
+                j = text.find("*/", i + 2)
+                i = n if j < 0 else j + 2
+                continue
+            if ch == "/" and i + 1 < n and text[i + 1] == "/":
+                j = text.find("\n", i + 2)
+                if j < 0:
+                    break
+                i = j
+                continue
+            out.append(ch)
+            i += 1
+        return "".join(out)
     return text
 
 
 def collect_page_chars():
-    """首屏（所有页面）会出现的字（忽略源码注释）。"""
+    """首屏（所有页面）会出现的字（忽略源码注释与非上屏配置说明）。"""
     chars = set(ALWAYS)
     files = []
     for pat in ("**/*.html", "**/*.css", "**/*.js"):
         files += glob.glob(os.path.join(DIST, pat), recursive=True)
     for code in LOCALES:
         files.append(os.path.join(SRC, "i18n", code + ".json"))
-    files.append(os.path.join(ROOT, "config", "site.json"))
     n = 0
     for p in files:
         t = _read(p)
@@ -139,6 +167,18 @@ def collect_page_chars():
         # 只看原始文本会当成 ASCII 漏掉，浏览器那边却会解码成真字符去要字形。
         chars |= _visible_chars(html.unescape(t))
         n += 1
+    # 仅提取 config/site.json 中真正会渲染到页面上的字段，避免把 _note / multiLangNames 等说明字塞进 Content 层
+    cfg_raw = _read(os.path.join(ROOT, "config", "site.json"))
+    if cfg_raw:
+        try:
+            cfg_obj = json.loads(cfg_raw)
+            site = cfg_obj.get("site") or {}
+            for k in ("owner", "id"):
+                if site.get(k):
+                    chars |= _visible_chars(str(site[k]))
+            n += 1
+        except ValueError:
+            pass
     return chars, n
 
 
@@ -211,11 +251,12 @@ def resolve_archive(cfg):
 def find_ttf(cfg):
     fonts_cfg = cfg.get("fonts") or {}
     zpath = resolve_archive(cfg)
-    want = fonts_cfg.get("preferred") or "lxgw-wenkai-v1.522/LXGWWenKai-Regular.ttf"
-    fallback = fonts_cfg.get("fallback") or "lxgw-wenkai-v1.522/LXGWWenKai-Light.ttf"
+    want = fonts_cfg.get("preferred") or "lxgw-wenkai-v1.530/LXGWWenKai-Regular.ttf"
+    fallback = fonts_cfg.get("fallback") or "lxgw-wenkai-v1.530/LXGWWenKai-Light.ttf"
     if not os.path.exists(zpath):
         return None, "字体包不存在：%s" % zpath
     os.makedirs(CACHE, exist_ok=True)
+    ztag = os.path.splitext(os.path.basename(zpath))[0]
     with zipfile.ZipFile(zpath) as z:
         names = [n for n in z.namelist() if n.lower().endswith(".ttf")]
         pick = None
@@ -226,7 +267,8 @@ def find_ttf(cfg):
         if pick is None:
             picks = [n for n in names if "Mono" not in n]
             pick = (picks or names)[0]
-        out = os.path.join(CACHE, os.path.basename(pick))
+        # 缓存文件名带压缩包版本名，避免升级字体包后静默复用旧版本解压出来的 TTF
+        out = os.path.join(CACHE, "%s__%s" % (ztag, os.path.basename(pick)))
         if not os.path.exists(out) or os.path.getsize(out) < 100000:
             t0 = time.time()
             with z.open(pick) as src, open(out, "wb") as dst:

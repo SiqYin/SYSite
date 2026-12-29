@@ -164,7 +164,7 @@ def main():
                     title: document.getElementById('dk-title').textContent,
                     nowTitle: document.getElementById('music-now-title').textContent,
                     state: document.getElementById('music-now-state').textContent,
-                    curRow: now ? now.getAttribute('data-title') : '',
+                    curRow: now ? ((now.querySelector('.track-main') || now).getAttribute('data-title') || '') : '',
                     curCount: document.querySelectorAll('.track-row.is-current').length,
                     paused: a ? a.paused : null, src: a ? (a.currentSrc || '') : '',
                     cur: a ? a.currentTime : 0, dur: a ? a.duration : 0, muted: a ? a.muted : null,
@@ -180,7 +180,7 @@ def main():
                 }""")
 
             # 播放全部
-            first_title = pg.locator(".track-row").first.get_attribute("data-title")
+            first_title = pg.locator(".track-row .track-main").first.get_attribute("data-title")
             pg.locator("[data-play-all]").click()
             pg.wait_for_timeout(2000)
             st = state()
@@ -209,10 +209,10 @@ def main():
             pg.locator('#music .filter-row[data-filter="year"] .chip-btn[data-value=""]').click()
             pg.wait_for_timeout(300)
             # 排序
-            first_before = pg.evaluate("document.querySelector('.track-row').getAttribute('data-title')")
+            first_before = pg.evaluate("document.querySelector('.track-row .track-main').getAttribute('data-title')")
             pg.locator('.music-toolbar .seg-btn[data-set-mode="time"]').click()
             pg.wait_for_timeout(450)
-            first_after = pg.evaluate("document.querySelector('.track-row').getAttribute('data-title')")
+            first_after = pg.evaluate("document.querySelector('.track-row .track-main').getAttribute('data-title')")
             seg_heat_after = pg.evaluate("""() => { const s=document.querySelector('.music-toolbar .sortbar .seg'); const p=s.querySelector('.bubble-pill'); return p ? getComputedStyle(p).transform + '|' + p.style.width : ''; }""")
             dir_label = pg.locator('.music-toolbar .dir-btn [data-dir-label]').text_content()
             check("sort-time", first_before != first_after and "倒序" in dir_label, {"before": first_before, "after": first_after, "dir": dir_label})
@@ -256,7 +256,7 @@ def main():
             pg.locator("#dk-vol").click(); pg.wait_for_timeout(200)
             check("dock-mute", muted and "取消" in vol_lab, {"muted": muted, "label": vol_lab})
             # 换到有歌词的曲目（译文开关与歌词跟随都依赖歌词）
-            pg.locator('.track-row[data-song="%s"]' % LYRIC_SONG).click()
+            pg.locator('.track-row[data-song="%s"] .track-main' % LYRIC_SONG).click()
             pg.wait_for_timeout(1700)
             sl = state()
             check("lyric-song-loaded", sl["lrc"] > 5, {"lrc": sl["lrc"], "title": sl["title"]})
@@ -266,14 +266,12 @@ def main():
             except Exception:
                 pass
             pg.wait_for_timeout(200)
-            # 译文开关（字音）与翻译歌词
+            # 译文开关（字音）；简中站无翻译歌词文件，#dk-tt 应隐藏
             pg.locator("#dk-tr").click(); pg.wait_for_timeout(150)
             tr_off = state()
             pg.locator("#dk-tr").click(); pg.wait_for_timeout(150)
-            pg.locator("#dk-tt").click(); pg.wait_for_timeout(150)
-            tt_off = state()
-            pg.locator("#dk-tt").click(); pg.wait_for_timeout(150)
-            check("dock-tr-tt-toggle", tr_off["noTr"] and tr_off["trStore"] == "0" and tt_off["noTt"] and tt_off["ttStore"] == "0", {"tr": tr_off["noTr"], "tt": tt_off["noTt"]})
+            tt_hidden = pg.evaluate("document.getElementById('dk-tt').classList.contains('is-hidden')")
+            check("dock-tr-toggle-and-zh-tt-hidden", tr_off["noTr"] and tr_off["trStore"] == "0" and tt_hidden, {"tr": tr_off["noTr"], "zhTtHidden": tt_hidden})
             # 打开聆听室
             pg.locator("#dk-open").click()
             pg.wait_for_timeout(900)
@@ -313,14 +311,12 @@ def main():
             pg.wait_for_timeout(400)
             after = pg.evaluate("({now: document.getElementById('op-seek').getAttribute('aria-valuenow'), cur: document.querySelector('#op audio').currentTime})")
             check("seek-keyboard", int(after["now"] or 0) >= 15 and after["cur"] > cur_after + 20, {"before": before, "after": after, "after_lyric_click": cur_after})
-            # 聆听室开关
+            # 聆听室开关（简中站 #op-tt 应隐藏）
             pg.locator("#op-tr").click(); pg.wait_for_timeout(150)
             r_tr = state()["noTr"]
             pg.locator("#op-tr").click(); pg.wait_for_timeout(150)
-            pg.locator("#op-tt").click(); pg.wait_for_timeout(150)
-            r_tt = state()["noTt"]
-            pg.locator("#op-tt").click(); pg.wait_for_timeout(250)
-            check("room-tr-tt-toggle", r_tr and r_tt, {"tr": r_tr, "tt": r_tt})
+            r_tt_hidden = pg.evaluate("document.getElementById('op-tt').classList.contains('is-hidden')")
+            check("room-tr-toggle-and-zh-tt-hidden", r_tr and r_tt_hidden, {"tr": r_tr, "zhTtHidden": r_tt_hidden})
             # 音质切换
             if room["qBtns"] > 1:
                 pg.locator("#op-q .op-q-btn").nth(1).click(); pg.wait_for_timeout(900)
@@ -364,13 +360,23 @@ def main():
                 attach(pg, errs)
                 pg.goto(base + pref + "music.html", wait_until="networkidle", timeout=45000)
                 pg.wait_for_timeout(350)
-                pg.locator('.track-row[data-song="%s"]' % LYRIC_SONG).scroll_into_view_if_needed()
-                pg.locator('.track-row[data-song="%s"]' % LYRIC_SONG).click()
+                pg.locator('.track-row[data-song="%s"] .track-main' % LYRIC_SONG).scroll_into_view_if_needed()
+                pg.locator('.track-row[data-song="%s"] .track-main' % LYRIC_SONG).click()
                 pg.wait_for_timeout(1700)
                 mob = pg.evaluate("""() => { const d=document.getElementById('dock').getBoundingClientRect(); const b=document.getElementById('dk-close').getBoundingClientRect(); const c=document.getElementById('dk-toggle').getBoundingClientRect(); const m=document.querySelector('.mnav').getBoundingClientRect(); return {dockOpen:document.getElementById('dock').classList.contains('open'), dockH:Math.round(d.height), closeVisible:b.width>0&&b.height>0, closeInView:b.top>=0&&b.bottom<=innerHeight, mainInView:c.width>=34, aboveNav: d.bottom <= m.top + 1, sw:document.documentElement.scrollWidth}; }""")
                 check("mobile-dock", mob["dockOpen"] and mob["closeVisible"] and mob["closeInView"] and mob["aboveNav"] and mob["sw"] <= 391, mob, loc_code)
                 shot(pg, "mobile.%s.dock" % loc_code)
                 pg.locator("#dk-open").click(); pg.wait_for_timeout(900)
+                if loc_code == "en":
+                    en_tt = pg.evaluate("""() => ({
+                      dkHidden: document.getElementById('dk-tt').classList.contains('is-hidden'),
+                      opHidden: document.getElementById('op-tt').classList.contains('is-hidden')
+                    })""")
+                    check("en-tt-visible-before-toggle", (not en_tt["dkHidden"]) and (not en_tt["opHidden"]), en_tt, loc_code)
+                    pg.locator("#op-tt").click(); pg.wait_for_timeout(150)
+                    tt_off = pg.evaluate("document.getElementById('lyr-box').classList.contains('no-tt')")
+                    pg.locator("#op-tt").click(); pg.wait_for_timeout(150)
+                    check("en-tt-toggle-works", tt_off, {"noTt": tt_off}, loc_code)
                 mroom = pg.evaluate("""() => { const r=document.getElementById('room'); const ctl=document.getElementById('op-toggle').getBoundingClientRect(); const rc=document.getElementById('room-close').getBoundingClientRect(); const sw=document.documentElement.scrollWidth; return {open:r.classList.contains('open'), sw, closeIn: rc.top>=0&&rc.right<=innerWidth, ctlIn: ctl.bottom<=innerHeight&&ctl.top>=0, scrollH: r.querySelector('.op-room').scrollHeight, clientH: r.querySelector('.op-room').clientHeight, lyr:document.querySelectorAll('.lyr-line').length}; }""")
                 check("mobile-room", mroom["open"] and mroom["sw"] <= 391 and mroom["closeIn"], mroom, loc_code)
                 shot(pg, "mobile.%s.room" % loc_code)
@@ -383,8 +389,8 @@ def main():
             attach(pg, errs)
             pg.goto(base + "music.html", wait_until="networkidle", timeout=45000)
             pg.wait_for_timeout(300)
-            pg.locator('.track-row[data-song="%s"]' % LYRIC_SONG).scroll_into_view_if_needed()
-            pg.locator('.track-row[data-song="%s"]' % LYRIC_SONG).click()
+            pg.locator('.track-row[data-song="%s"] .track-main' % LYRIC_SONG).scroll_into_view_if_needed()
+            pg.locator('.track-row[data-song="%s"] .track-main' % LYRIC_SONG).click()
             pg.wait_for_timeout(1600)
             shot(pg, "mobile.landscape.dock")
             pg.locator("#dk-open").click(); pg.wait_for_timeout(800)
@@ -422,7 +428,7 @@ def main():
             attach(page_ctx, errs)
             page_ctx.goto(base + "music.html", wait_until="domcontentloaded", timeout=45000)
             page_ctx.wait_for_timeout(500)
-            page_ctx.locator(".track-row").first.click()
+            page_ctx.locator(".track-row .track-main").first.click()
             page_ctx.wait_for_timeout(4500)
             fb = page_ctx.evaluate("""() => { const dp=document.getElementById('dk-problem'); return {dockOpen:document.getElementById('dock').classList.contains('open'), problemShown: !dp.hidden && dp.textContent.length>0, btns: dp.querySelectorAll('.op-fn-btn').length, roomNote: !!document.querySelector('#op .op-fallback-note')}; }""")
             check("fallback-dock-problem", fb["dockOpen"] and fb["problemShown"] and fb["btns"] >= 2 and fb["roomNote"], fb)
@@ -446,7 +452,7 @@ def main():
                 bpg.locator("#ask-bgm-yes").click()
                 bpg.wait_for_timeout(900)
             bgm_before = bpg.evaluate("""() => { const as=[...document.querySelectorAll('body > audio')]; const a=as[0]; return a ? {exists:true, paused:a.paused, t:a.currentTime} : {exists:false}; }""")
-            bpg.locator('.track-row[data-song="%s"]' % LYRIC_SONG).click()
+            bpg.locator('.track-row[data-song="%s"] .track-main' % LYRIC_SONG).click()
             bpg.wait_for_timeout(900)
             bgm_during = bpg.evaluate("""() => { const a=document.querySelector('body > audio'); return a ? {paused:a.paused, vol:a.volume} : null; }""")
             bpg.locator("#dk-close").click()
@@ -461,7 +467,7 @@ def main():
             rpg = ctx.new_page()
             rpg.goto(base + "music.html", wait_until="networkidle", timeout=45000)
             rpg.wait_for_timeout(350)
-            rpg.locator(".track-row").first.click()
+            rpg.locator(".track-row .track-main").first.click()
             rpg.wait_for_timeout(1400)
             rpg.locator("#dk-open").click()
             rpg.wait_for_timeout(600)

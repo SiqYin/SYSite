@@ -24,12 +24,43 @@
   function roundRect(g, x, y, w, h, r) { return roundRectPath(g, x, y, w, h, r); }
 
   function wrapText(g, text, maxW) {
+    var tokens = String(text || "").match(/[A-Za-z0-9][A-Za-z0-9'’./+]*|\s+|./g) || [];
     var out = [], cur = "";
-    for (var i = 0; i < text.length; i++) {
-      var test = cur + text[i];
-      if (g.measureText(test).width > maxW && cur) { out.push(cur); cur = text[i]; } else { cur = test; }
+    for (var i = 0; i < tokens.length; i++) {
+      var tok = tokens[i];
+      if (!cur && /^\s+$/.test(tok)) continue;
+      var test = cur + tok;
+      if (g.measureText(test).width <= maxW) {
+        cur = test;
+        continue;
+      }
+      if (cur) {
+        var trimmed = cur.replace(/\s+$/, "");
+        // 避免上一行末尾孤立挂着短连字符
+        if (/[-–—]$/.test(trimmed) && trimmed.length <= 2) {
+          out.push(trimmed);
+          cur = "";
+        } else {
+          out.push(trimmed);
+          cur = "";
+        }
+      }
+      if (/^\s+$/.test(tok)) continue;
+      if (g.measureText(tok).width <= maxW) {
+        cur = tok;
+      } else {
+        for (var j = 0; j < tok.length; j++) {
+          var ch = tok[j];
+          if (cur && g.measureText(cur + ch).width > maxW) {
+            out.push(cur);
+            cur = ch;
+          } else {
+            cur += ch;
+          }
+        }
+      }
     }
-    if (cur) out.push(cur);
+    if (cur.replace(/\s+$/, "")) out.push(cur.replace(/\s+$/, ""));
     return out;
   }
 
@@ -102,7 +133,7 @@
     // 明信片纸面：浅白卡纸 + 细蓝描边
     g.fillStyle = "rgba(255,255,255,0.72)";
     roundRect(g, 14, 14, W - 28, H - 28, 26); g.fill();
-    g.strokeStyle = "rgba(41,128,185,0.20)"; g.lineWidth = 2;
+    g.strokeStyle = "rgba(36,114,168,0.22)"; g.lineWidth = 2;
     roundRect(g, 14, 14, W - 28, H - 28, 26); g.stroke();
 
     // —— 版面分区：每块占互不相交的区间，从结构上杜绝重叠 ——
@@ -134,7 +165,7 @@
 
     // 封面占位（先画，加载成功再覆盖）
     var coverGrd = g.createLinearGradient(L.cover.x, L.cover.y, L.cover.x + L.cover.w, L.cover.y + L.cover.h);
-    coverGrd.addColorStop(0, "#2980b9");
+    coverGrd.addColorStop(0, "#2472a8");
     coverGrd.addColorStop(1, "#1a5276");
     g.fillStyle = coverGrd;
     roundRect(g, L.cover.x, L.cover.y, L.cover.w, L.cover.h, 24);
@@ -173,15 +204,15 @@
       for (var i = 0; i < lines.length; i++) {
         g.fillText(lines[i], titleX, L.title.y + i * L.title.lineH);
       }
-      g.fillStyle = "#5b7f9e";
+      g.fillStyle = "#46657e";
       g.font = "400 " + L.subSize + "px " + FONT;
       g.fillText([item.album, item.platform].filter(Boolean).join(" · "), titleX, L.subY);
 
-      // 蓝印：原朱红印章位置按配色要求改原站蓝
+      // 蓝印：原朱红印章位置按配色要求改原站蓝（Batch 11 AA）
       (function () {
         var sw = 46, sh = 56, sx = W - 30 - sw, sy = 26;
         g.save();
-        g.fillStyle = "#2980b9";
+        g.fillStyle = "#2472a8";
         roundRect(g, sx, sy, sw, sh, 8); g.fill();
         g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 1.5;
         roundRect(g, sx + 4, sy + 4, sw - 8, sh - 8, 5); g.stroke();
@@ -313,7 +344,7 @@
 
     // 卡片下方那行「扫码打开」小字（与二维码无关，先画好）
     function caption() {
-      g.fillStyle = "#5b7f9e";
+      g.fillStyle = "#46657e";
       g.font = "400 " + L.capSize + "px " + FONT;
       g.textAlign = "center";
       g.fillText(t("share.scan"), capX, L.capY);
@@ -327,8 +358,8 @@
       showShareModal(url, item);
     }
 
-    // 封面：优先复用弹窗里已加载好的那张图；否则加载；再不行/超时就保留占位
-    var ready = loadedCoverImg();
+    // 封面：优先复用弹窗里已加载好的那张图（仅当音频且 src 匹配当前曲目封面时）；否则加载；再不行/超时就保留占位
+    var ready = loadedCoverImg(item);
     if (ready) { drawCover(ready); finish(); }
     else if (item.cover) {
       var im = new Image();
@@ -356,14 +387,18 @@
     if (/^(https?:|data:|blob:|\/|\.\.?\/)/.test(u)) return u;
     return (window.SYS_PREFIX || "") + u;
   }
-  /* 已经加载完成的封面图（自建播放器里的那张） */
-  function loadedCoverImg() {
-    var cands = [document.getElementById("op-art")];
-    var inStage = mStage ? mStage.querySelector("img") : null;
-    if (inStage) cands.push(inStage);
+  /* 已经加载完成的封面图（仅当类型与封面地址严格匹配时复用，避免视频分享串台成上一首歌曲封面） */
+  function loadedCoverImg(item) {
+    if (!item || !item.cover) return null;
+    var want = assetUrl(item.cover);
+    var cands = [];
+    if (item.kind === "audio") cands.push(document.getElementById("op-art"));
+    else if (mStage) cands.push(mStage.querySelector("img"));
     for (var i = 0; i < cands.length; i++) {
       var im = cands[i];
-      if (im && im.complete && im.naturalWidth > 0) return im;
+      if (!im || !im.complete || im.naturalWidth <= 0) continue;
+      var cur = im.getAttribute("src") || "";
+      if (cur && assetUrl(cur) === want) return im;
     }
     return null;
   }
@@ -397,6 +432,7 @@
 
   var shareLastFocus = null;
   function syncOvLock() {
+    if (typeof syncBodyLock === "function") { syncBodyLock(); return; }
     var any = document.querySelector("#share-modal.open,#search-pop.open,#bgm-panel.open");
     if (any) document.body.classList.add("ov-lock"); else document.body.classList.remove("ov-lock");
   }
@@ -416,7 +452,8 @@
   function showShareModal(dataUrl, item) {
     var box = document.getElementById("share-modal");
     if (!box) return;
-    shareLastFocus = document.activeElement;
+    // 仅在由关闭态首次打开时记录焦点，防止异步补画二维码时把 shareLastFocus 覆写成 #share-x
+    if (!box.classList.contains("open")) shareLastFocus = document.activeElement;
     // 横版卡（视频）用更宽的容器，保证二维码显示尺寸足够扫
     var inner = box.querySelector(".sm-box");
     if (inner) inner.classList.toggle("wide", !!(item && item.kind === "video"));

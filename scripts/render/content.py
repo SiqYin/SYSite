@@ -47,7 +47,7 @@ class ContentMixin(object):
         if lang:
             bits.append('<span class="prow-lang"><i class="lang-dot" aria-hidden="true"></i>%s</span>' % esc(lang))
         bits.append('<span class="prow-stars"><span aria-hidden="true">★</span> %s</span>'
-                    % fmt_num(stars or 0))
+                    % self.fmt_num(stars or 0))
         if dd:
             bits.append('<span class="prow-date num">%s</span>' % esc(dd))
         badge = ('<span class="prow-badge">%s</span>' % esc(self.t("projects.pinned"))) if it.get("pinned") else ""
@@ -55,7 +55,7 @@ class ContentMixin(object):
         no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
         return (
             '<a class="%s" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer" '
-            'data-pinned="%s"%s aria-label="%s：%s">'
+            'data-pinned="%s"%s>'
             '<span class="prow-no num" aria-hidden="true">%s</span>'
             '<span class="prow-icon" aria-hidden="true">'
             '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-%s"></use></svg></span>'
@@ -67,7 +67,7 @@ class ContentMixin(object):
             '</a>'
         ) % (cls, delay, esc(it["url"]), "1" if it.get("pinned") else "0",
              (' data-pin-order="%s"' % esc(str(ex.get("pinOrder")))) if featured and ex.get("pinOrder") is not None else "",
-             esc(self.t("projects.link")), esc(title), no, self.project_icon(it),
+             no, self.project_icon(it),
              esc(title), badge, esc(it.get("description") or ""), "".join(bits))
 
     def projects_body(self):
@@ -83,7 +83,7 @@ class ContentMixin(object):
         facts = [
             (str(len(projects)), self.t("unit.projects")),
             (str(len(pins)), self.t("projects.pinned")),
-            (fmt_num(stars), self.t("projects.stars")),
+            (self.fmt_num(stars), self.t("projects.stars")),
             (str(len(langs)), self.t("projects.languages")),
         ]
         fact_html = "".join('<span class="projects-fact"><b class="num">%s</b><span>%s</span></span>'
@@ -128,9 +128,9 @@ class ContentMixin(object):
                % (self.prefix, esc(cover)) if cover else "")
         bits = ["%s %s" % (c.get("itemCount") or 0, self.t("meta.pieces"))]
         if ex.get("words"):
-            bits.append("%s %s" % (fmt_num(ex["words"]), self.t("meta.words")))
+            bits.append("%s %s" % (self.fmt_num(ex["words"]), self.t("meta.words")))
         if ex.get("read"):
-            bits.append("%s %s" % (fmt_num(ex["read"]), self.t("meta.view")))
+            bits.append("%s %s" % (self.fmt_num(ex["read"]), self.t("meta.view")))
         return (
             '<a class="jcard rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer">'
             '<span class="jcard-cover">%s<span class="jcard-vol num">VOL. %02d</span>'
@@ -154,9 +154,9 @@ class ContentMixin(object):
         if ex.get("words"):
             bits.append("%s %s" % (ex["words"], self.t("meta.words")))
         if st.get("view"):
-            bits.append("%s %s" % (fmt_num(st["view"]), self.t("meta.view")))
+            bits.append("%s %s" % (self.fmt_num(st["view"]), self.t("meta.view")))
         if st.get("like"):
-            bits.append("%s %s" % (fmt_num(st["like"]), self.t("meta.like")))
+            bits.append("%s %s" % (self.fmt_num(st["like"]), self.t("meta.like")))
         cols = it.get("collections") or []
         kicker = '<span class="post-kicker">%s</span>' % esc(cols[0]) if cols else ""
         cover = it.get("cover")
@@ -164,8 +164,7 @@ class ContentMixin(object):
                % (self.prefix, esc(cover)) if cover else "")
         no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
         return (
-            '<a class="post-row rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer" '
-            'aria-label="%s：%s">'
+            '<a class="post-row rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer">'
             '<span class="post-no num" aria-hidden="true">%s</span>'
             '<span class="post-date num"><b>%s</b><span>%s</span></span>'
             '<span class="post-main">%s<span class="post-title">%s</span>'
@@ -175,7 +174,7 @@ class ContentMixin(object):
             '<span class="post-arrow" aria-hidden="true">'
             '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-arrow-right"></use></svg></span>'
             '</a>'
-        ) % (delay, esc(it["url"]), esc(self.t("articles.read")), esc(it["title"]), no,
+        ) % (delay, esc(it["url"]), no,
              esc(year), esc(md), kicker, esc(it["title"]),
              esc(self.brief(it.get("description"), 112)), esc(" · ".join(bits)), img)
 
@@ -189,8 +188,8 @@ class ContentMixin(object):
         yr = ("%s — %s" % (years[0], years[-1])) if len(years) > 1 else (years[0] if years else "")
         facts = [
             (str(len(posts)), self.t("unit.articles")),
-            (fmt_num(words), self.t("meta.words")),
-            (fmt_num(views), self.t("meta.view")),
+            (self.fmt_num(words), self.t("meta.words")),
+            (self.fmt_num(views), self.t("meta.view")),
             (str(len(lists)), self.t("unit.collections")),
         ]
         fact_html = "".join('<span class="articles-fact"><b class="num">%s</b><span>%s</span></span>'
@@ -288,9 +287,9 @@ class ContentMixin(object):
                 '<span class="plat-link" aria-hidden="true">'
                 '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-external"></use></svg></span>'
                 '</a>' % (delay, esc(pf["url"]), esc(pf.get("platform", "")), len(plats) + 1, av_html,
-                          esc(PLATFORM_LABEL.get(pf.get("platform", ""), pf.get("platform", ""))),
+                          esc(self.plat_label(pf.get("platform", ""))),
                           esc(pf.get("handle") or ""), esc(str(metric_n)), esc(metric_unit)))
-        add_plat(bili, "play", fmt_num((bili.get("stats") or {}).get("followers")), self.t("unit.fans"), 0)
+        add_plat(bili, "play", self.fmt_num((bili.get("stats") or {}).get("followers")), self.t("unit.fans"), 0)
         add_plat(netease, "music", str(len(d["songs"])), self.t("unit.tracks"), 45)
         add_plat(github, "code", str(len(d["projects"])), self.t("unit.projects"), 90)
 
@@ -338,7 +337,9 @@ class ContentMixin(object):
         """独立搜索页（Batch 8）：统一版式 + 类型/年份气泡筛选 + 结果列表（视频/音频走播放体系）。"""
         d = self.data()
         years = sorted({fmt_date(i.get("publishedAt"))[:4] for i in self.items
-                        if fmt_date(i.get("publishedAt"))[:4]}, reverse=True)
+                        if i["id"] not in self.hidden
+                        and not (i.get("extra") or {}).get("isAlbum")
+                        and fmt_date(i.get("publishedAt"))[:4]}, reverse=True)
         types = [("", self.t("search.allTypes")), ("video", self.t("nav.videos")),
                  ("audio", self.t("nav.music")), ("post", self.t("nav.articles")),
                  ("project", self.t("nav.projects"))]
@@ -396,8 +397,8 @@ class ContentMixin(object):
             (str(len(posts)), self.t("unit.articles")),
             (str(len(d["articleLists"])), self.t("unit.collections")),
             (str(len(projects)), self.t("unit.projects")),
-            (fmt_num(total_play), self.t("stats.totalPlay")),
-            (fmt_num(total_cmt), self.t("stats.totalComments")),
+            (self.fmt_num(total_play), self.t("stats.totalPlay")),
+            (self.fmt_num(total_cmt), self.t("stats.totalComments")),
             ("%.0f" % (total_sec / 3600.0), self.t("stats.hours")),
             (str(len(years)), self.t("stats.years")),
         ]
@@ -436,9 +437,11 @@ class ContentMixin(object):
                 '<span class="chart-val num">%d</span></div>'
                 % (esc(y), n, r["v"], r["s"], r["p"], esc(y), n, esc(y), n * 100.0 / peak, "".join(segs), n))
 
-        # 平台分布（沿用原统计口径：除专辑元数据外的全部条目）
+        # 平台分布（统一过滤 hidden 与专辑元数据，与总览口径严格一致）
         plats = {}
         for it in self.items:
+            if it["id"] in self.hidden:
+                continue
             if (it.get("extra") or {}).get("isAlbum"):
                 continue
             plats[it["platform"]] = plats.get(it["platform"], 0) + 1
@@ -451,7 +454,7 @@ class ContentMixin(object):
                 '<span class="chart-label plat-name">%s</span>'
                 '<span class="chart-track"><span class="chart-bar %s" style="width:%.1f%%"></span></span>'
                 '<span class="chart-val num">%d</span></div>'
-                % (esc(p), n, esc(PLATFORM_LABEL.get(p, p)), n, esc(PLATFORM_LABEL.get(p, p)),
+                % (esc(p), n, esc(self.plat_label(p)), n, esc(self.plat_label(p)),
                    pcls.get(p, "plat-bili"), n * 100.0 / ptot, n))
 
         # Top10 排行：沿用 mini()（保留 [data-play] 点击播放钩子）

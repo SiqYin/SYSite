@@ -212,6 +212,12 @@ def main():
             pg.keyboard.press("ArrowUp"); pg.wait_for_timeout(100)
             active3 = pg.evaluate("document.querySelector('.sp-hit.is-active') ? document.querySelector('.sp-hit.is-active').querySelector('.sp-hit-title').textContent : ''")
             check("palette-keyboard-active", active1 and active1["kind"] == "video" and active2 != active1["title"] and active3 == active1["title"], {"a1": active1, "a2": active2, "a3": active3})
+            # End 键应跳到当前 DOM 最后一个命中项（需焦点在 #sp-input）
+            pg.locator("#sp-input").focus()
+            pg.keyboard.press("End"); pg.wait_for_timeout(120)
+            end_st = pg.evaluate("""() => { const hits=[...document.querySelectorAll('#sp-results .sp-hit')]; const a=document.querySelector('#sp-results .sp-hit.is-active'); return {cnt:hits.length, idx:hits.indexOf(a)}; }""")
+            check("palette-end-key", end_st["cnt"] > 0 and end_st["idx"] == end_st["cnt"] - 1, end_st)
+            pg.keyboard.press("Home"); pg.wait_for_timeout(100)
             shot(pg, "interact.palette.active")
             pg.keyboard.press("Enter")
             pg.wait_for_timeout(900)
@@ -243,6 +249,12 @@ def main():
             pg.keyboard.press("Control+k"); pg.wait_for_timeout(250)
             e3 = pg.evaluate("document.getElementById('search-pop').classList.contains('open')")
             check("palette-ctrlk-toggle", not e3, e3)
+            # 实体转义安全校验（searchMark 不得破坏 HTML 实体）
+            pg.keyboard.press("Control+k"); pg.wait_for_timeout(250)
+            pg.keyboard.type("amp"); pg.wait_for_timeout(450)
+            mk_html = pg.evaluate("document.getElementById('sp-results').innerHTML")
+            check("palette-mark-no-entity-break", "&<em>amp</em>;" not in mk_html, mk_html[:120])
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
             # 空态 + Tab 循环
             pg.keyboard.press("Control+k"); pg.wait_for_timeout(250)
             pg.keyboard.type("zzzz-not-exist-999")
@@ -293,11 +305,14 @@ def main():
             check("searchpage-url-params", sp["q"] == "吴语" and sp["type"] == "video" and sp["year"] == "2023"
                   and str(len(exp_vy)) in sp["note"] and sp["n"] == min(60, len(exp_vy)) and sp["kinds"] and sp["all2023"], sp)
             shot(pg, "interact.searchpage.filtered")
-            # 清空筛选回全部
+            # 清空筛选回全部 + 分页加载更多
             pg.locator('.filter-row[data-filter="type"] .chip-btn[data-value=""]').click(); pg.wait_for_timeout(350)
             pg.locator('.filter-row[data-filter="year"] .chip-btn[data-value=""]').click(); pg.wait_for_timeout(350)
-            sp2 = pg.evaluate("({note:document.getElementById('search-note').textContent, n:document.querySelectorAll('.sres').length, links:document.querySelectorAll('a.sres[target=_blank]').length, plays:document.querySelectorAll('.sres-play').length})")
-            check("searchpage-all-results", str(len(exp_q)) in sp2["note"] and sp2["n"] == 60 and sp2["links"] > 0 and sp2["plays"] > 0, sp2)
+            sp2 = pg.evaluate("({note:document.getElementById('search-note').textContent, n:document.querySelectorAll('.sres').length, links:document.querySelectorAll('a.sres[target=_blank]').length, plays:document.querySelectorAll('.sres-play').length, more:!!document.getElementById('search-more')})")
+            check("searchpage-all-results", str(len(exp_q)) in sp2["note"] and sp2["n"] == 60 and sp2["links"] > 0 and sp2["plays"] > 0 and sp2["more"], sp2)
+            pg.locator("#search-more").click(); pg.wait_for_timeout(350)
+            sp2_after = pg.evaluate("document.querySelectorAll('.sres').length")
+            check("searchpage-load-more", sp2_after == len(exp_q) and sp2_after > 60, {"after": sp2_after, "exp": len(exp_q)})
             # 视频结果点播 + 分享明信片
             pg.locator(".sres-play[data-kind='video']").first.click()
             pg.wait_for_timeout(850)
@@ -314,6 +329,9 @@ def main():
             # 画布蓝印像素校验（视频卡右上蓝印坐标约 W-53, 54）
             seal_px = pg.evaluate("""() => new Promise(resolve => { const im=document.getElementById('share-img'); const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const g=c.getContext('2d'); g.drawImage(im,0,0); const W=im.naturalWidth; const d=g.getImageData(W-80, 24, 56, 62).data; let n=0; for (let i=0;i<d.length;i+=4){ if (d[i+2] > d[i]+60 && d[i+2] > 140) n++; } resolve(n); })""")
             check("share-card-blue-seal", seal_px > 120, seal_px)
+            # 画布右下二维码像素校验（须同时包含深色与浅色像素，防止白块）
+            qr_px = pg.evaluate("""() => { const im=document.getElementById('share-img'); const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const g=c.getContext('2d'); g.drawImage(im,0,0); const W=im.naturalWidth, H=im.naturalHeight; const d=g.getImageData(W-170, H-170, 140, 140).data; let dark=0, light=0; for (let i=0;i<d.length;i+=4){ const s=d[i]+d[i+1]+d[i+2]; if(s<300) dark++; else if(s>650) light++; } return {dark, light}; }""")
+            check("share-card-qr-visible", qr_px["dark"] > 200 and qr_px["light"] > 200, qr_px)
             shot(pg, "interact.share.desktop")
             # 分享焦点循环 + Esc 只关分享
             loop_ok = True
@@ -340,7 +358,20 @@ def main():
             aud.click(); pg.wait_for_timeout(1900)
             ad = pg.evaluate("({dock:document.getElementById('dock').classList.contains('open'), title:document.getElementById('dk-title').textContent, modal:document.getElementById('modal').classList.contains('open')})")
             check("searchpage-audio-dock", ad["dock"] and ad["title"] == atitle and not ad["modal"], {"ad": ad, "rowTitle": atitle})
-            pg.locator("#dk-close").click(); pg.wait_for_timeout(300)
+            # 播放音频期间打开视频并分享：确保不误用音频封面（正常渲染且封面与纯视频分享一致）
+            pg.goto(base + "search.html?q=" + urllib.parse.quote("吴语") + "&type=video", wait_until="networkidle", timeout=45000)
+            pg.wait_for_timeout(900)
+            pg.locator(".sres-play[data-kind='video']").first.click()
+            pg.wait_for_timeout(700)
+            pg.locator("#btn-share").click()
+            pg.wait_for_timeout(1600)
+            vsh = pg.evaluate("({w:document.getElementById('share-img').naturalWidth, h:document.getElementById('share-img').naturalHeight, src:(document.getElementById('share-img').src||'').length})")
+            check("share-video-after-audio-ok", vsh["w"] == 880 and vsh["h"] == 560 and vsh["src"] > 1000, vsh)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+            if pg.locator(".modal-close").count():
+                pg.locator(".modal-close").click(); pg.wait_for_timeout(250)
+            if pg.locator("#dock.open #dk-close").count():
+                pg.locator("#dk-close").click(); pg.wait_for_timeout(300)
             checks.append({"check": "searchpage-console", "pass": not errs, "detail": errs[:4]})
             if errs:
                 issues.append({"kind": "console", "errors": errs[:5]})
@@ -379,7 +410,13 @@ def main():
             t2 = pg.evaluate("document.getElementById('bgm-toggle').getAttribute('aria-label')")
             pg.locator("#bgm-mode").click(); pg.wait_for_timeout(250)
             mode2 = pg.locator("#bgm-mode").text_content()
-            check("bgm-controls", t1["on"] >= 1 and mode2 != bg["mode"] and len(t1["lab"]) > 0, {"lab1": t1["lab"], "lab2": t2, "modes": [bg["mode"], mode2]})
+            modes_seen = [bg["mode"], mode2]
+            for _ in range(3):
+                pg.locator("#bgm-mode").click(); pg.wait_for_timeout(180)
+                modes_seen.append(pg.locator("#bgm-mode").text_content())
+            seek_aria = pg.evaluate("""() => { const s=document.getElementById('bgm-seek'); return s ? {role:s.getAttribute('role'), now:s.getAttribute('aria-valuenow')} : null; }""")
+            check("bgm-seek-aria", seek_aria and seek_aria["role"] == "slider" and seek_aria["now"] is not None and seek_aria["now"].replace(".", "").isdigit(), seek_aria)
+            check("bgm-controls", t1["on"] >= 1 and len(set(modes_seen[:4])) == 4 and modes_seen[4] == modes_seen[0] and len(t1["lab"]) > 0, {"lab1": t1["lab"], "lab2": t2, "modes": modes_seen})
             loop_ok = True
             for _ in range(8):
                 pg.keyboard.press("Tab")
@@ -461,7 +498,7 @@ def main():
             og_dir = os.path.join(DIST, "assets", "og")
             og_files = [os.path.join(og_dir, f) for f in os.listdir(og_dir) if f.endswith(".jpg")]
             sizes = [os.path.getsize(f) for f in og_files]
-            og_ok = len(og_files) == 28 and min(sizes) > 12000
+            og_ok = len(og_files) == 32 and min(sizes) > 12000
             dim_ok = True
             try:
                 from PIL import Image
@@ -471,7 +508,7 @@ def main():
                         break
             except Exception:
                 dim_ok = True
-            check("og-28-cards", og_ok and dim_ok, {"n": len(og_files), "min": min(sizes) if sizes else 0, "max": max(sizes) if sizes else 0})
+            check("og-32-cards", og_ok and dim_ok, {"n": len(og_files), "min": min(sizes) if sizes else 0, "max": max(sizes) if sizes else 0})
 
             b.close()
         report = {"checks": checks, "issues": issues, "shots": shots}

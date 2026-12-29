@@ -26,7 +26,7 @@ SHELL = """<!DOCTYPE html>
 <meta name="twitter:image" content="%(og_url)s">
 <link rel="canonical" href="%(canonical)s">
 %(alt_links)s
-<link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Ccircle cx='16' cy='16' r='13' fill='%%232980b9'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%233fb6a8'/%%3E%%3C/svg%%3E">
+<link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Ccircle cx='16' cy='16' r='13' fill='%%232472a8'/%%3E%%3Ccircle cx='21' cy='11' r='4' fill='%%233fb6a8'/%%3E%%3C/svg%%3E">
 %(font_preload)s
 <link rel="stylesheet" href="%(prefix)sassets/css/main.css?v=%(asset_v)s">
 %(head_extra)s
@@ -45,7 +45,7 @@ SHELL = """<!DOCTYPE html>
         %(brand_sub)s
       </span>
     </a>
-    <nav class="nav" aria-label="%(brand)s">%(nav)s</nav>
+    <nav class="nav" aria-label="%(nav_main_label)s">%(nav)s</nav>
     <div class="top-actions">
       <a class="icon-btn" id="search-btn" href="%(search_url)s" aria-label="%(search_label)s" title="%(search_hint)s">
         <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
@@ -98,7 +98,7 @@ SHELL = """<!DOCTYPE html>
   </div>
 </footer>
 
-<nav class="mnav" aria-label="%(brand)s">
+<nav class="mnav" aria-label="%(nav_mobile_label)s">
   <div class="mnav-in">%(mnav)s</div>
 </nav>
 
@@ -154,7 +154,7 @@ SHELL = """<!DOCTYPE html>
   <ul class="bgm-list" id="bgm-list"></ul>
   <div class="bgp-bar">
     <span class="bgp-now" id="bgm-now"></span>
-    <span class="op-seek" id="bgm-seek">
+    <span class="op-seek" id="bgm-seek" role="slider" tabindex="0" aria-label="%(seek)s" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <span class="op-track"><span class="op-fill" id="bgm-fill"></span></span>
       <span class="op-knob" id="bgm-knob"></span>
     </span>
@@ -191,7 +191,7 @@ SHELL = """<!DOCTYPE html>
 </div>
 
 <!-- 进入页面时询问是否播放 BGM（文案走页面语言的 i18n） -->
-<div class="ask-bgm" id="ask-bgm" role="dialog" aria-modal="false">
+<div class="ask-bgm" id="ask-bgm" role="dialog" aria-modal="false" aria-hidden="true" inert>
   <div class="abk-box">
     <span class="abk-mark" aria-hidden="true"><svg class="ic ic-line thin" viewBox="0 0 24 24"><use href="#i-music"></use></svg></span>
     <span class="abk-text" id="ask-bgm-text"></span>
@@ -204,7 +204,7 @@ SHELL = """<!DOCTYPE html>
 
 <div class="toast" id="toast"></div>
 
-<script>window.SYS_I18N=%(i18n_json)s;window.SYS_LOCALE="%(lang)s";window.SYS_PREFIX="%(prefix)s";window.SYS_PLAYER=%(player_cfg)s;window.SYS_BGM_WU=%(bgm_wu)s;window.SYS_BUILD="%(build_id)s";window.SYS_SEAL="%(seal)s";</script>
+<script>window.SYS_I18N=%(i18n_json)s;window.SYS_LOCALE="%(lang)s";window.SYS_PREFIX="%(prefix)s";window.SYS_PLAYER=%(player_cfg)s;window.SYS_BUILD="%(build_id)s";window.SYS_SEAL="%(seal)s";</script>
 <script src="%(prefix)sassets/js/app.js?v=%(asset_v)s"></script>
 </body>
 </html>
@@ -322,11 +322,16 @@ for(var i=0;i<SRCS.length;i++){(function(u){
 
 
 def merge_scripts():
-    """把 src/scripts/app/*.js 按文件名顺序拼接为 dist/assets/js/app.js（保持单一 IIFE 与原始字节）。"""
+    """把 src/scripts/app/*.js 按文件名顺序包入单一 IIFE 产出 dist/assets/js/app.js。
+
+    每个源片段本身都是合法可独立通过 `node --check` 校验的 JS 文件，构建期统一包裹
+    `(function(){ "use strict"; ... })();` 避免任何变量泄漏到全局 window。
+    """
     d = os.path.join(SRC, "scripts", "app")
     parts = []
     if os.path.isdir(d):
         for fn in sorted(os.listdir(d)):
             if fn.endswith(".js"):
-                parts.append(open(os.path.join(d, fn), "r", encoding="utf-8").read())
-    return "".join(parts)
+                txt = open(os.path.join(d, fn), "r", encoding="utf-8").read().rstrip()
+                parts.append("/* ---- %s ---- */\n%s" % (fn, txt))
+    return '(function () {\n  "use strict";\n\n' + "\n\n".join(parts) + "\n})();\n"

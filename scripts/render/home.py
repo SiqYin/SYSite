@@ -21,6 +21,7 @@ class HomeMixin(object):
         srcset = ", ".join("%sassets/hero/xueying-final-%d.webp %dw" % (self.prefix, n, n)
                            for n in (512, 768, 1024, 1536, 2048))
         return ('<section class="hero-ed" id="top">'
+                '<canvas class="hero-fireflies" id="hero-fireflies" aria-hidden="true"></canvas>'
                 '<div class="wrap hero-ed-grid">'
                 '<div class="hero-ed-copy">'
                 '<div class="hero-eyebrow"><span class="eyebrow">雪螢ノ駅 · VOL. %s</span><span class="hero-rule"></span></div>'
@@ -49,13 +50,13 @@ class HomeMixin(object):
         items = []
         followers = (bili.get("stats") or {}).get("followers")
         if followers:
-            items.append((fmt_num(followers), self.t("unit.fans")))
+            items.append((self.fmt_num(followers), self.t("unit.fans")))
         total_play = sum((v.get("stats") or {}).get("play") or 0 for v in d["videos"])
         items += [
             (str(len(d["videos"])), self.t("unit.videos")),
             (str(len(d["songs"])), self.t("unit.tracks")),
             (str(len(d["projects"])), self.t("unit.projects")),
-            (fmt_num(total_play), self.t("stats.totalPlay")),
+            (self.fmt_num(total_play), self.t("stats.totalPlay")),
         ]
         html = "".join('<div class="stat-ed"><span class="stat-ed-v num">%s</span>'
                        '<span class="stat-ed-k">%s</span></div>' % (esc(v), esc(k)) for v, k in items)
@@ -106,7 +107,7 @@ class HomeMixin(object):
         heat = st.get("comments") if kind == "audio" else st.get("play")
         bits = []
         if heat:
-            bits.append("%s %s" % (fmt_num(heat),
+            bits.append("%s %s" % (self.fmt_num(heat),
                                    self.t("meta.comments") if kind == "audio" else self.t("meta.play")))
         dd = fmt_date(it.get("publishedAt"))
         if dd:
@@ -127,7 +128,7 @@ class HomeMixin(object):
     def _folio_slide(self, it, kind, idx, active):
         meta, song_attr, embed, qr, qrm = self._folio_payload(it, kind)
         cover = it.get("cover")
-        img = ('<img src="%s%s" alt="" loading="lazy" decoding="async">'
+        img = ('<span class="card-cover folio-cover"><img src="%s%s" alt="" loading="lazy" decoding="async"></span>'
                % (self.prefix, esc(cover)) if cover else "")
         tag = self.t("nav.music") if kind == "audio" else self.t("nav.videos")
         return ('<button class="folio-slide%s" id="folio-slide-%d" type="button" data-folio-slide '
@@ -139,7 +140,7 @@ class HomeMixin(object):
                 ) % (" is-active" if active else "", idx, kind, esc(qr), esc(qrm), song_attr,
                      esc(it["title"]), esc(meta), esc(embed), esc(it["url"]),
                      esc(self.t("player.openSourceAudio" if kind == "audio" else "player.openSource")),
-                     PLATFORM_LABEL.get(it["platform"], ""), esc(it["title"]),
+                     self.plat_label(it["platform"]), esc(it["title"]),
                      "0" if active else "-1", img, idx + 1, esc(tag))
 
     def folio_block(self):
@@ -219,9 +220,9 @@ class HomeMixin(object):
         vids = self.data()["videos"]
         index = {i["id"]: i for i in vids}
         picked = {}
-        # 规则一：本站投稿里标题含「吴语」（含繁体「吳語」）的全部视频
+        # 规则一：本站投稿里标题含「吴语」（含繁体「吳語」）的全部视频（始终用原文 titleSrc 匹配，避免非简中译文漏检）
         for v in vids:
-            t = v.get("title") or ""
+            t = v.get("titleSrc") or v.get("title") or ""
             if "吴语" in t or "吳語" in t:
                 picked[v["id"]] = v
         # 规则二：featured.wuSource 指定的视频合集（默认「吴越春秋」）内的全部视频，
@@ -230,7 +231,7 @@ class HomeMixin(object):
         for c in self.collections:
             if (c.get("extra") or {}).get("kind") != "season":
                 continue
-            if (c.get("title") or "").strip() != name:
+            if ((c.get("titleSrc") or c.get("title") or "").strip()) != name:
                 continue
             season = c
             for i in (c.get("memberIds") or []):
@@ -281,7 +282,7 @@ class HomeMixin(object):
         keys = ("吴语", "吳語")
         items = []
         for i in self.data()["songs"]:
-            hay = " ".join([(i.get("title") or ""), " ".join(i.get("tags") or []),
+            hay = " ".join([(i.get("titleSrc") or ""), (i.get("title") or ""), " ".join(i.get("tags") or []),
                             ((i.get("extra") or {}).get("album") or "")
                             ])
             if any(k in hay for k in keys):
@@ -328,7 +329,7 @@ class HomeMixin(object):
         bits = []
         if lang:
             bits.append(lang)
-        bits.append("★ %s" % fmt_num(stars))
+        bits.append("★ %s" % self.fmt_num(stars))
         d = fmt_date(it.get("publishedAt"))
         if d:
             bits.append(d)
@@ -352,8 +353,8 @@ class HomeMixin(object):
         need = int(cfg.get("multiLangMin") or 4)
         out = []
         for v in (self.data().get("videos") or []):
-            t = v.get("title") or ""
-            if "多语" in t:
+            t = v.get("titleSrc") or v.get("title") or ""
+            if "多语" in t or "多語" in t:
                 out.append(v)
                 continue
             hit = set(n for n in names if n in t)
@@ -437,9 +438,11 @@ class HomeMixin(object):
             sec.append(f)
         sec.append(self.folio_block())
 
-        # 预览列表放 24 条（首屏只露 12 条），这样精选栏的「前 20 名」在首页也能取满
+        # 预览列表至少放 max(24, feat_limit) 条（首屏只露 12 条），这样精选栏的「前 30 名」在首页排序时也能取满
+        feat_limit = int((self.cfg.get("featured") or {}).get("maxItems") or 30)
+        preview_n = max(24, feat_limit)
         sec.append(self.section("videos",
-                                [self.media_card(v, delay=min(i, 8) * 45) for i, v in enumerate(d["videos"][:24])],
+                                [self.media_card(v, delay=min(i, 8) * 45) for i, v in enumerate(d["videos"][:preview_n])],
                                 cls="videos", sub="%d %s" % (len(d["videos"]), self.t("unit.videos")),
                                 reveal=12, right=self.view_switch() + self.sortbar("videos"),
                                 sortable="videos", filterable="videos", chapter="01",
@@ -449,7 +452,7 @@ class HomeMixin(object):
         sec.append(self.section("music",
                                 [self.media_card(s, square=True, delay=min(i, 8) * 45,
                                                  sub=(s.get("extra") or {}).get("album"))
-                                 for i, s in enumerate(d["songs"][:24])],
+                                 for i, s in enumerate(d["songs"][:preview_n])],
                                 cls="music", sub="%d %s" % (len(d["songs"]), self.t("unit.tracks")),
                                 reveal=12, right=self.sortbar("songs"), sortable="songs",
                                 filterable="songs", chapter="02",

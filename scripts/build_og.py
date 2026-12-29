@@ -16,16 +16,17 @@ sys.path.insert(0, HERE)
 import build_font  # noqa: E402  复用字体解压逻辑，避免两处各写一份
 
 CONFIG = os.path.join(ROOT, "config", "site.json")
-SNAPSHOT = os.path.join(ROOT, "data", "snapshot.json")
 OUTDIR = os.path.join(ROOT, "src", "assets", "og")
 
 W, H = 1200, 630
 BG = (244, 249, 253)
 INK = (26, 42, 58)
 DEEP = (15, 47, 71)
-BLUE = (41, 128, 185)
-BLUE_D = (26, 82, 118)
+BLUE = (36, 114, 168)      # #2472a8 (Batch 11 AA)
+BLUE_D = (26, 82, 118)     # #1a5276
 BLUE_L = (200, 218, 232)
+MUTED = (70, 101, 126)     # #46657e
+FAINT = (76, 109, 136)     # #4c6d88
 TEAL = (63, 182, 168)
 
 # (页面 key, 标题键, 副标题键)
@@ -37,6 +38,7 @@ PAGES = [
     ("projects", "nav.projects", "section.projects.sub"),
     ("about", "about.title", "site.tagline"),
     ("stats", "stats.title", "stats.sub"),
+    ("search", "search.title", "search.sub"),
 ]
 
 LOCALES = [("zh-CN", ""), ("zh-TW", "zh-TW"), ("en", "en"), ("ja", "ja")]
@@ -62,21 +64,58 @@ def fit(draw, text, font_path, size, max_w, min_size=22):
 
 
 def wrap(draw, text, font, max_w, max_lines=2):
+    """按词边界折行（拉丁单词/连字符词不断裂；CJK 按字折行）。"""
+    import re as _re
+    tokens = _re.findall(r"[A-Za-z0-9][A-Za-z0-9'’./+\-]*|\s+|.", text)
     lines, cur = [], ""
-    for ch in text:
-        if draw.textlength(cur + ch, font=font) <= max_w:
-            cur += ch
+    consumed = 0
+    for tok in tokens:
+        cand = cur + tok
+        if not cur and tok.isspace():
+            consumed += len(tok)
+            continue
+        if draw.textlength(cand, font=font) <= max_w:
+            cur = cand
+            consumed += len(tok)
         else:
-            lines.append(cur)
-            cur = ch
-            if len(lines) >= max_lines:
-                break
+            if cur:
+                lines.append(cur.rstrip())
+                cur = ""
+                if len(lines) >= max_lines:
+                    break
+            if tok.isspace():
+                consumed += len(tok)
+                continue
+            if draw.textlength(tok, font=font) <= max_w:
+                cur = tok
+                consumed += len(tok)
+            else:
+                # 单个超长词才退回字符切分
+                for ch in tok:
+                    if draw.textlength(cur + ch, font=font) <= max_w:
+                        cur += ch
+                        consumed += 1
+                    else:
+                        if cur:
+                            lines.append(cur)
+                            cur = ch
+                            consumed += 1
+                            if len(lines) >= max_lines:
+                                break
+                        else:
+                            lines.append(ch)
+                            consumed += 1
+                            if len(lines) >= max_lines:
+                                break
+                if len(lines) >= max_lines:
+                    break
     if cur and len(lines) < max_lines:
-        lines.append(cur)
-    if len(lines) == max_lines and len("".join(lines)) < len(text):
-        while lines[-1] and draw.textlength(lines[-1] + "…", font=font) > max_w:
-            lines[-1] = lines[-1][:-1]
-        lines[-1] += "…"
+        lines.append(cur.rstrip())
+    if len(lines) == max_lines and consumed < len(text.rstrip()):
+        last = lines[-1].rstrip()
+        while last and draw.textlength(last + "…", font=font) > max_w:
+            last = last[:-1].rstrip()
+        lines[-1] = last + "…"
     return lines
 
 
@@ -92,7 +131,6 @@ def main():
         return 0
 
     cfg = load(CONFIG)
-    snap = load(SNAPSHOT, {}) or {}
     owner = cfg["site"]["owner"]
 
     font_ttf, err = build_font.find_ttf(cfg)
@@ -151,7 +189,7 @@ def main():
             f_brand = fit(d, brand, FONT_TTF, 30, 360, 18)
             d.text((150, 99), brand, font=f_brand, fill=DEEP, anchor="lm")
             f_url = ImageFont.truetype(FONT_TTF, 20)
-            d.text((150, 132), cfg["site"]["url"].replace("https://", ""), font=f_url, fill=(122, 153, 181), anchor="lm")
+            d.text((150, 132), cfg["site"]["url"].replace("https://", ""), font=f_url, fill=FAINT, anchor="lm")
 
             # 右上：页面标签胶囊
             tag = page.upper()
@@ -173,13 +211,13 @@ def main():
             # 副标题（最多两行）
             f_page = fit(d, sub, FONT_TTF, 34, 760, 22)
             for i, line in enumerate(wrap(d, sub, f_page, 760, 2)):
-                d.text((82, 330 + i * 46), line, font=f_page, fill=(91, 127, 158))
+                d.text((82, 330 + i * 46), line, font=f_page, fill=MUTED)
 
             # 左下：作者 + 本地化代码
             f_owner = ImageFont.truetype(FONT_TTF, 30)
             d.text((82, H - 128), owner, font=f_owner, fill=BLUE_D, anchor="lm")
             f_code = ImageFont.truetype(FONT_TTF, 21)
-            d.text((82, H - 84), "%s / %s" % (page, code), font=f_code, fill=(122, 153, 181), anchor="lm")
+            d.text((82, H - 84), "%s / %s" % (page, code), font=f_code, fill=FAINT, anchor="lm")
 
             # 右下：明信片邮票框 + 蓝印 + POSTCARD
             sx0, sy0, sx1, sy1 = W - 280, H - 214, W - 74, H - 66
@@ -191,9 +229,11 @@ def main():
                 d.text((sx0 + 39, sy0 + 40 + i * 22), ch, font=f_s2, fill=(255, 255, 255), anchor="mm")
             f_pc = ImageFont.truetype(FONT_TTF, 18)
             d.text((sx0 + 78, sy0 + 36), "POSTCARD", font=f_pc, fill=BLUE_D)
-            d.text((sx0 + 78, sy0 + 62), "雪螢ノ駅", font=f_pc, fill=(122, 153, 181))
+            stamp_brand = "SiqYin" if code == "en" else brand
+            f_sb = fit(d, stamp_brand, FONT_TTF, 18, 118, 13)
+            d.text((sx0 + 78, sy0 + 62), stamp_brand, font=f_sb, fill=FAINT)
             f_no = ImageFont.truetype(FONT_TTF, 22)
-            d.text((sx0 + 78, sy0 + 96), "No. %02d" % (count % 7 + 1), font=f_no, fill=BLUE)
+            d.text((sx0 + 78, sy0 + 96), "No. %02d" % (count % 8 + 1), font=f_no, fill=BLUE)
 
             out = os.path.join(OUTDIR, "%s-%s.jpg" % (code, page))
             im.save(out, "JPEG", quality=90, optimize=True)

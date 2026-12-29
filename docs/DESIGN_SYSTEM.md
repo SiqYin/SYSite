@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 11 重建后 Content **2434 字 / 569KB**（排除 HTML/CSS/JS 注释取字）、Lyrics 1314 字 / 299KB、Ext 13 片约 7.0MB（覆盖 30422 码位）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：全面审查修复后重建 Content **2428 字 / 567KB**（580,296 bytes，排除注释与整份 `config/site.json` 备注取字）、Lyrics 1315 字 / 299KB（306,532 bytes）、Ext 13 片约 7.0MB（覆盖 30249 码位）；首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -70,7 +70,8 @@
 ## 5. 动效规范
 
 - 时长：`--dur-fast 180ms` / `--dur-mid 300ms` / `--dur-slow 480ms`；缓动 `--ease cubic-bezier(.2,.8,.25,1)`、`--ease-soft`、`--ease-spring`；兼容别名 `--t-fast/--t-mid/--t-slow`。
-- 统一原语（`motion.css`）：`ink-rise / ink-fade / ink-pop` 与 `.m-rise-in / .m-fade-in / .m-pop-in`；View Transitions 渐进启用。
+- 统一原语（`motion.css`）：`ink-rise / ink-fade / ink-pop` 与 `@view-transition { navigation: auto; }`（仅在 `prefers-reduced-motion: no-preference` 下启用；已移除 3 个未引用 `.m-*-in` 类）。
+- 首页低功耗萤火青粒子：`<canvas class="hero-fireflies" id="hero-fireflies">`（桌面 18 / 移动 10 颗，~30fps 节流，`visibilitychange` 与离屏 `IntersectionObserver` 暂停，`prefers-reduced-motion: reduce` 隐藏停用）。
 - **气泡滑动硬规则**：任何切换类气泡（语言、视图、筛选、排序、tab、分段控件等）位移必须由动画帧驱动（读取真实位置并平滑过渡），不得用无动画硬吸/瞬间跳位；新写组件在响应式变化/resize/字体加载后重算气泡位置。
 - 滚动入场：沿用 `[data-reveal]` 与 `.rise` 钩子，可替换实现但不得删除钩子；`prefers-reduced-motion: reduce` 下全部降级静态（不隐藏内容）。
 - FLIP 重排用于排序/筛选/展开/网格↔时间轴切换；禁止对布局属性做长动画。
@@ -87,12 +88,9 @@
 
 ## 7. Hero 自设素材（Batch 3 落地）
 
-- 源：`D:\Wu\NetDisk Download\雪螢自设\终版.png`（2048×2048 白底、黑发蓝衣持梅花团扇立绘）与 `勾线.png`（2048×2048 线稿）；`草图.jpg` 不进站；原图保留在 `assets-src/hero/`。
-- **重要修正（Batch 3）**：原 PNG 的 alpha 实际全为 255（白底不透明），Batch 0 记录的“透明底”有误；Batch 3 已用 OpenCV 从边界泛洪去除外部白底（阈值 18，内部白色衣物/面部保留）生成真正透明 RGBA WebP；勾线以 `alpha = 255 - luminance` 转为深蓝单色（#1a5276）+ 透明度（量化 alpha，质量 65/alpha 45）体积 133KB。原始素材不变，仅替换 `src/assets/hero/` 派生文件。
-- 派生（`src/assets/hero/`，已由 `build_site.py` 白名单 `"hero"` 拷入 `dist/assets/hero/`）：
-  - `xueying-final-768.webp` 96KB / `-1024` 138KB / `-1536` 235KB / `-2048` 313KB（RGBA、quality 90、method 6）；
-  - `xueying-lineart-1024.webp` 133KB（RGBA 深蓝线稿，alpha 量化）。
-- 用法：首页 `<img class="hero-ed-figure" srcset="...768w...2048w" sizes="(max-width:900px) 84vw, (max-width:1280px) 44vw, 560px" fetchpriority="high">`（唯一 eager 主图；DPR1 实测取 768 档传输约 96KB）；`hero-ed-line` 勾线为 `loading="lazy"` 装饰层（造点 `.hero-ed-art::before/::after` 纸面墨圈与萤火微光）。目标：首屏新增立绘 ≤160KB（DPR1 实测 96KB）、整页 hero 资产 ≤400KB；不加水墨插画素材，以纸纹/墨韵/萤火 CSS 氛围烘托。
+- 源：`D:\Wu\NetDisk Download\雪螢自设\终版.png`（2048×2048 白底、黑发蓝衣持梅花团扇立绘）与 `勾线.png`（2048×2048 线稿）；`草图.jpg` 不进站；全面审查修复后已移除仓库内未引用的 `assets-src/hero/` 与 `src/assets/hero-hd/`。
+- **重要修正（Batch 3 + 审查修复）**：原 PNG 的 alpha 实际全为 255（白底不透明）；Batch 3 用边界泛洪去除外部白底，审查修复进一步精修了 11 处封闭背景白洞并做 1px 边缘羽化，同时在 `.hero-ed-figure` 添加底部柔和 `mask-image` 渐变；派生 5 档 RGBA WebP（`512`=50KB / `768`=94KB / `1024`=142KB / `1536`=240KB / `2048`=307KB）与深蓝线稿 `512/1024`。
+- 用法：首页 `<img class="hero-ed-figure" srcset="...512w...2048w" sizes="(max-width:900px) 84vw, (max-width:1280px) 44vw, 560px" fetchpriority="high">`（唯一 eager 主图）；`hero-ed-line` 勾线为 `loading="lazy"` 装饰层，叠加 `#hero-fireflies` 低功耗萤火青粒子 Canvas 与纸面墨圈氛围。
 - 构建优先级：`build_site.py` 只给**非懒加载且非 `aria-hidden`** 的前几张 `<img>` 补 `fetchpriority="high"`，装饰/懒加载图不抢首屏带宽。
 
 ## 8. 样式模块与构建管线
@@ -105,7 +103,7 @@
   - `layout.css`、`components.css`、`pages-home.css`、`pages-media.css`、`pages-content.css`、`pages-data.css`、`overlays.css`、`player.css`、`motion.css`、`responsive.css`（新模块；原 `pages.css` 在 Batch 9 按页面拆为四模块）
 - 合并顺序（`scripts/render/templates.py` 的 `STYLE_MODULES`）：
   `tokens → base → legacy → layout → components → pages-home → pages-media → pages-content → pages-data → overlays → player → motion → responsive`，随后前置 `fonts.css`，统一输出 `dist/assets/css/main.css`（dist 不再拷贝原始模块）；字体 URL 追加哈希查询串，HTML 引用 `main.css?v=<hash>`。
-- 构建：`py -3 scripts/build_site.py`（薄入口 → `scripts/render/cli.py`，产出 `dist/`，32 HTML、约 465 文件/27.3MB）；字体生成 `py -3 scripts/build_font.py [--report <json>]`（需 fontTools，找不到本地字体包时保留已有字体文件）；`build_assets.py` 额外只增派生 `src/assets/hero-hd/*-hd.webp`；JS 由 `src/scripts/app/*.js` 排序拼接为 `dist/assets/js/app.js`。
+- 构建：`py -3 scripts/build_site.py`（薄入口 → `scripts/render/cli.py`，产出 `dist/`，32 HTML、718 文件 / 27.7MB，含本地 `segno` 派生 249 张二维码与 32 张 OG）；字体生成 `py -3 scripts/build_font.py [--report <json>]`（需 fontTools，找不到本地字体包时保留已有字体文件）；`build_assets.py` 仅处理封面与头像 WebP（已移除未引用的 `hero-hd` 派生）；JS 由 `src/scripts/app/*.js` 排序合并为单一 IIFE 输出 `dist/assets/js/app.js`。
 - 首屏性能约束：preload 仅 `lxgw-wenkai-content.woff2`；拉丁字体已 `font-display: swap` 且按需加载；图片除首屏前几张外懒加载（既有构建逻辑保留）。
 
 ## 9. QA 命令（本地）
@@ -221,7 +219,7 @@ py -3 scripts/qa/search_overlay_audit.py --out "D:\...\截图\batchN\overlay" # 
 - **分享明信片弹窗 `#share-modal`**（`overlays.css` 重做）：深蓝墨遮罩 + 纸白 `.sm-box`（圆角 20、`.sm-eyebrow` SHARE、`.sm-title`、圆形 `.sm-x`）；`.sm-shot` 包裹 1200×…画布图（视频 880×560、音频 640×980），`.sm-load` 转圈；`.sm-actions` = `#share-copy`（`share.copyLink` + 截断 URL，点击复制原链接）+ `#share-dl` 保存按钮。Canvas：浅蓝渐变底上叠**明信片纸面**（半透白圆角卡 + 蓝细边）与右上**蓝印**（原站蓝圆角印，白色内框 + `SYS_SEAL` 竖排「雪螢」，原朱红印章位置改蓝系）；共用 overlay 行为：`shareLastFocus` 入/出焦点、focus trap、Esc 优先仅关分享（视频弹窗保留）、遮罩关闭、`syncOvLock()`。
 - **BGM 管理抽屉 `#bgm-panel` + `#bgm-dim`**（`overlays.css` 重做）：桌面右侧全高抽屉（390px、左侧蓝→青竖线、圆角 20px 左侧），≤600px 底部抽屉（顶部把手条、82vh、safe-area）；`.bgp-head`（BGM eyebrow、`#bgp-title`、圆形 `#bgm-close`）、`#bgp-hint`、`#bgm-list`（`.bgm-handle` 拖拽、`.bgm-name`、`.bgm-del`，`.on` 当前项）、`.bgp-bar`（`#bgm-now`、进度 `#bgm-seek`、`#bgm-prev/#bgm-toggle/#bgm-next/#bgm-mode/#bgm-off`）；遮罩点击、Esc、关闭按钮关闭并回焦 `#bgm-btn`、focus trap、`ov-lock`。`initBgm()` **尊重 `sys-bgm-list`**（含空数组；此前固定 5 首导致删除/加入不记忆，已修正），`sys-bgm-mode` / `sys-bgm-asked` 保持。
 - **Overlay 统一**：`body.ov-lock { overflow:hidden }` 由 `syncOvLock()` 维护（分享/搜索面板/BGM 抽屉）；`trapFocus()` 选择器加入 `input/select/textarea` 并显式列表循环；Esc 优先级 share → search-pop → room → modal → bgm；`bringToFront SEL` 增 `#bgm-dim/#search-pop`；`tryAutoStart` 手势排除 `#search-pop/#bgm-dim`；`prefers-reduced-motion` 关闭新弹层过渡/动画。
-- **OG 分享图（`scripts/build_og.py` 重设计，28 张 1200×630 JPEG）**：纸白卡片 + 左侧原站蓝书脊 + 左上蓝印「雪」与站名/网址 + 右上页面标签胶囊 + 大标题（自动缩字号）+ 蓝色短横线 & 萤火青点 + 副标题最多两行 + 左下作者与 `page / code` + 右下虚线邮票框（蓝印「雪螢」+ POSTCARD + 雪螢ノ駅 + `No.`）；样式与「晴蓝 · 流泡」一致。
+- **OG 分享图（`scripts/build_og.py`，32 张 1200×630 JPEG，含 `search` 页）**：纸白卡片 + 左侧原站蓝书脊 + 左上蓝印「雪」与站名/网址 + 右上页面标签胶囊 + 大标题（按词边界换行 + 自动缩字号）+ 蓝色短横线 & 萤火青点 + 副标题最多两行 + 左下作者与 `page / code` + 右下虚线邮票框（蓝印「雪螢」+ POSTCARD + 本地化站标 + `No.`）；样式与「晴蓝 · 流泡」一致。
 - **i18n**：Batch 8 新增 8 键（共 **223 键**，四语一致）：`search.loading / triggerHint / upDown / enter / esc / viewAll`、`filter.type`、`share.copyLink`。
 - **可访问性与性能（Batch 11）**：文本令牌 `--c-ink-soft #46657e`、`--c-ink-faint #4c6d88`、`--c-accent/--blue-600 #2472a8`（全站 WCAG AA）；关闭态弹层 `inert + aria-hidden=true`；skip-link 用 transform；关键帧与过渡统一 transform/opacity（进度/气泡/加载条 scaleX）；Hero 512 派生；字体首屏取字排除 HTML/CSS/JS 注释（Content 2432 字/569KB）；新增 `scripts/qa/a11y_perf_audit.py`。
 - **多端与安全区（Batch 10）**：`viewport-fit=cover`；左右安全区覆盖顶栏/底栏/页脚/移动抽屉/聆听室内容/BGM 面板/弹窗遮罩/搜索浮层/询问气泡/移动 Dock；≤600px 首页筛选行与音乐/视频工具条单行横向滚动；视频系列标题/描述与视频弹窗标题预留固定两行，统计标签/关于平台行在 320px 预留一致高度；触摸媒体查询下 `.pill-link/.folio-tab/.folio-arrow` ≥44px；新增 `scripts/qa/matrix_audit.py` 覆盖 4 语×8 宽度×8 页与组件/横屏/安全区，0 问题 0 一致性差异。
@@ -243,6 +241,7 @@ py -3 scripts/qa/search_overlay_audit.py --out "D:\...\截图\batchN\overlay" # 
 | Batch 9 | ✅ 完成 | 工程拆分（render/*、app 5 片段、pages 四模块）、workflow v1.530、hero-hd 派生、校验脚本更新；9 套审计 0 问题 |
 | Batch 10 | ✅ 完成 | 四语 × 多端专项：8 宽度矩阵 256 页态 0 问题、跨语言组件高度一致、横屏/触摸/安全区、11 项细节修复；`matrix_audit.py` 0 问题 / 256 张 |
 | Batch 11 | ✅ 完成 | 可访问性/动效/性能：对比度 AA、inert/aria-hidden、动画只 transform/opacity、Content 569KB、Hero 512 派生、legacy 清理；`a11y_perf_audit.py` 0 问题 |
-| Batch 12+ | 待办 | 回归、部署、文档、合并 `main` 与发布 |
+| Batch 12 | ✅ | 回归/文档/交接/`online_check`/rebase 合并 `main` `e9a4635`/部署 run `52487677649` success |
+| 全面审查修复 | ✅ | 逐项修复 12 批审查发现的 34 项问题（P0×6/P1×11/P2×11/P3×6）：四语精选栏对等 6 列、排序保留属性、封面清理与隔离、BGM 模式与滑块、真译文开关显隐、全站 i18n 本地化、OG 32 张与按词换行、无障碍/焦点/搜索修复、萤火青粒子与 `@view-transition`、精修抠图、移除 `hero-hd`/`assets-src/hero`、`.gitattributes`、stats 英文平台名防裁切、QA 全量升级回归 0 问题 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

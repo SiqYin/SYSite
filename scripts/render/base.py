@@ -1,5 +1,5 @@
 from .core import *
-from .templates import SHELL, DETECT_SCRIPT, icon_sprite
+from .templates import SHELL, DETECT_SCRIPT, icon_sprite, merge_scripts
 
 
 class BaseBuilder(object):
@@ -23,6 +23,29 @@ class BaseBuilder(object):
 
     def t(self, key):
         return self.strings.get(key) or self.zh.get(key) or key
+
+    def fmt_num(self, n):
+        return fmt_num(n, self.locale)
+
+    def plat_label(self, p):
+        k = "platform.%s" % p
+        return self.strings.get(k) or PLATFORM_LABEL.get(p, p)
+
+    def plat_short(self, p):
+        k = "platform.short.%s" % p
+        return self.strings.get(k) or PLATFORM_SHORT.get(p, p)
+
+    def colon(self):
+        return ": " if self.locale == "en" else "："
+
+    def coll_display_map(self):
+        m = {}
+        for c in self.collections:
+            src = (c.get("titleSrc") or c.get("title") or "").strip()
+            disp = (c.get("title") or src).strip()
+            if src:
+                m[src] = disp
+        return m
 
     def data(self):
         if self._d is not None:
@@ -94,12 +117,13 @@ class BaseBuilder(object):
         return [("", self.t("filter.all"))] + [(y, y) for y in years]
 
     def coll_options(self, items):
+        cmap = self.coll_display_map()
         names = []
         for i in items:
             for c in i.get("collections") or []:
                 if c and c not in names:
                     names.append(c)
-        opts = [("", self.t("filter.all"))] + [(n, n) for n in names]
+        opts = [("", self.t("filter.all"))] + [(n, cmap.get(n, n)) for n in names]
         if any(not (i.get("collections") or []) for i in items):
             opts.append(("__none__", self.t("filter.other")))
         return opts
@@ -211,13 +235,13 @@ class BaseBuilder(object):
         for p2, st in (self.snap.get("platformStatus") or {}).items():
             cls = "pstat" if st.get("ok") else "pstat stale"
             status.append('<span class="%s"><i></i>%s %s · %s</span>'
-                          % (cls, esc(PLATFORM_SHORT.get(p2, p2)),
+                          % (cls, esc(self.plat_short(p2)),
                              esc(self.t("status.ok") if st.get("ok") else self.t("status.stale")),
                              esc(str(st.get("itemCount")))))
 
         # 分享卡片与规范链接：og:image 必须是绝对地址，所以要用 site.url
         base = (self.cfg["site"].get("url") or "").rstrip("/")
-        og_page = page if page in ("index", "videos", "music", "articles", "projects", "about", "stats") else "index"
+        og_page = page if page in ("index", "videos", "music", "articles", "projects", "about", "stats", "search") else "index"
         # 注意：分享卡片与封面一样放在共享的 assets/og 下（不随语言复制），所以 URL 不带语言子目录
         og_rel = "assets/og/%s-%s.jpg" % (self.locale, og_page)
         og_url = ("%s/%s" % (base, og_rel)) if base else og_rel
@@ -252,12 +276,12 @@ class BaseBuilder(object):
         # 用霞鹜文楷单独切一份要 600KB 左右（只在点开播放器时才下载）。
         # 关掉就把歌词回落到主字体 + 系统字体，省掉这个按需体积。
         if not pl.get("lyricFont", True):
-            head_extra = ('<style>.op-lyrics,.op-line,.op-txt,.op-tr{font-family:var(--font)!important}</style>'
+            head_extra = ('<style>.lyr-box,.lyr-line,.lyr-txt,.lyr-tr,.lyr-tt{font-family:var(--font)!important}</style>'
                           + head_extra)
 
         import hashlib as _h
-        _js_path = os.path.join(SRC, "scripts", "app.js")
-        asset_v = _h.sha256(open(_js_path, "rb").read()).hexdigest()[:10] if os.path.exists(_js_path) else "1"
+        _merged_js = merge_scripts().encode("utf-8")
+        asset_v = _h.sha256(_merged_js).hexdigest()[:10] if _merged_js else "1"
         # 构建标识：前端会把它挂到 <html data-build> 并打进 console，便于确认浏览器跑的是哪一版
         build_id = time.strftime("%m%d-%H%M") + "-" + asset_v
 
@@ -289,7 +313,7 @@ class BaseBuilder(object):
             "og_locale": OG_LOCALE.get(self.locale, "zh_CN"), "og_alt_links": og_alts,
             "site_url": esc(base), "locale": esc(self.locale), "page_key": esc(page),
             "player_cfg": player_cfg,
-            "bgm_wu": json.dumps([i["nativeId"].replace("song", "") for i in self.wuyue_music_items(20)], ensure_ascii=False),
+            "seek": esc(self.t("player.seek")),
             "footer_copyright": esc(self.t("footer.copyright").replace("{year}", year_now)),
             "footer_updated_label": esc(self.t("footer.updated")),
             "footer_updated_val": esc(fmt_date(self.snap.get("generatedAt"))),
@@ -298,6 +322,7 @@ class BaseBuilder(object):
             "footer_status": "".join(status),
             "footer_share": esc(self.t("footer.share")),
             "search_label": esc(self.t("nav.search")), "bgm_label": esc(self.t("bgm.label")),
+            "nav_main_label": esc(self.t("nav.mainLabel")), "nav_mobile_label": esc(self.t("nav.mobileLabel")),
             "bgm_prev": esc(self.t("bgm.prev")), "bgm_play": esc(self.t("bgm.play")),
             "bgm_next": esc(self.t("bgm.next")), "bgm_mode": esc(self.t("bgm.mode")),
             "lang_label": esc(self.t("lang.label")),
@@ -317,7 +342,7 @@ class BaseBuilder(object):
                                 ("about-page" if page == "about" else
                                  ("search-page" if page == "search" else "")))))))),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
-                                    separators=(",", ":")),
+                                    separators=(",", ":")).replace("<", "\\u003c"),
         }
 
     def page_body(self, page):
@@ -331,23 +356,6 @@ class BaseBuilder(object):
         if page == "articles":
             return [self.articles_body()]
         return []
-
-    def page_head(self, page):
-        """子页面顶部：面包屑 + 大标题。"""
-        crumb = ('<div class="wrap"><a class="crumb" href="%s">← %s</a></div>'
-                 % (self.url("index"), esc(self.t("crumb.home"))))
-        if page in ("videos", "music", "projects", "articles"):
-            title, sub = self.t("nav.%s" % page), self.t("section.%s.sub" % page)
-        elif page == "search":
-            title, sub = self.t("search.title"), self.t("search.sub")
-        elif page == "stats":
-            title, sub = self.t("stats.title"), self.t("stats.sub")
-        elif page == "about":
-            title, sub = self.t("about.title"), self.t("site.tagline")
-        else:
-            return ""
-        return crumb + '<div class="wrap page-head"><h1>%s</h1><span class="sub">%s</span></div>' % (
-            esc(title), esc(sub))
 
     def write(self):
         os.makedirs(self.out_dir(), exist_ok=True)
@@ -368,8 +376,6 @@ class BaseBuilder(object):
             else:
                 body = "".join(self.page_body(page))
                 title = "%s · %s" % (self.t("nav.%s" % page), self.t("site.name"))
-            if page not in ("music", "videos", "articles", "projects", "stats", "about", "search"):
-                body = self.page_head(page) + body
             p = os.path.join(self.out_dir(), page + ".html")
             with open(p, "w", encoding="utf-8") as f:
                 f.write(self.shell(page, title, body))
@@ -408,7 +414,7 @@ class BaseBuilder(object):
             if heat:
                 key = {"video": "meta.play", "audio": "meta.comments",
                        "post": "meta.view", "project": "meta.heat"}.get(kind, "meta.heat")
-                bits.append("%s %s" % (fmt_num(heat), self.t(key)))
+                bits.append("%s %s" % (self.fmt_num(heat), self.t(key)))
             dt = fmt_date(it.get("publishedAt"))
             if dt:
                 bits.append(dt)

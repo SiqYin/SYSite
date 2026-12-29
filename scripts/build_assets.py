@@ -102,38 +102,6 @@ def convert(body, out_path, width, quality, crop_square=False):
     return False
 
 
-def build_hero_hd():
-    """从 assets-src/hero/*.png 派生高清 webp 到 src/assets/hero-hd/。
-
-    只增不改：不触碰 src/assets/hero/ 里的既有文件与页面引用；
-    源图最大 2048px，不做无意义上采样，按源尺寸输出。
-    """
-    src_dir = os.path.join(ROOT, "assets-src", "hero")
-    out_dir = os.path.join(SRC, "assets", "hero-hd")
-    if not HAS_PIL or not os.path.isdir(src_dir):
-        return 0
-    made = 0
-    for fn in sorted(os.listdir(src_dir)):
-        if not fn.lower().endswith(".png"):
-            continue
-        stem = os.path.splitext(fn)[0]
-        out = os.path.join(out_dir, "%s-hd.webp" % stem)
-        if os.path.exists(out) and os.path.getsize(out) > 1024:
-            continue
-        try:
-            im = Image.open(os.path.join(src_dir, fn))
-            im.load()
-            if im.mode not in ("RGB", "RGBA"):
-                im = im.convert("RGBA")
-            os.makedirs(out_dir, exist_ok=True)
-            im.save(out, "WEBP", quality=92, method=6)
-            made += 1
-        except Exception as e:  # noqa: BLE001
-            print("    ! 高清派生失败 %s：%s" % (fn, e))
-    print("== 高清 Hero 派生 ==\n  新增 %d 张" % made)
-    return made
-
-
 def main():
     cfg = json.load(open(os.path.join(ROOT, "config", "site.json"), "r", encoding="utf-8"))
     snap = json.load(open(SNAPSHOT, "r", encoding="utf-8"))
@@ -218,8 +186,6 @@ def main():
     print("== 处理创作者头像（各平台）==")
     print("  下载/转换 %d 张，复用 %d 张，失败 %d 张，用时 %.1fs"
           % (done, reused, failed, time.time() - t0))
-
-    build_hero_hd()
 
     total = 0
     for dp, dn, fn in os.walk(os.path.join(ROOT, "src", "assets")):

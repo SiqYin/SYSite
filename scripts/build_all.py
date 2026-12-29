@@ -20,16 +20,13 @@ STEPS = [
     ("处理封面", ["build_assets.py"]),
     ("生成分享卡片", ["build_og.py"]),
     ("渲染站点", ["build_site.py"]),
-    ("字体子集", ["build_font.py"]),
+    ("字体子集", ["build_font.py", "--report", ".cache/font-report.json"]),
+    ("重新渲染（内联最新字体）", ["build_site.py"]),
 ]
 
 
 def find_python():
-    """优先用带 pillow/fonttools 的虚拟环境解释器。"""
-    for cand in (os.path.expanduser(r"~\.workbuddy\binaries\python\envs\default\Scripts\python.exe"),
-                 r"C:\Users\29736\.workbuddy\binaries\python\envs\default\Scripts\python.exe"):
-        if os.path.exists(cand):
-            return cand
+    """使用当前解释器。"""
     return sys.executable
 
 
@@ -47,7 +44,7 @@ def main():
         print("\n" + "#" * 60)
         print("# %s" % label)
         print("#" * 60)
-        cmd = [py, os.path.join(HERE, argv[0])] + (["--only", args.only] if args.only and argv[0] == "collect_all.py" else [])
+        cmd = [py, os.path.join(HERE, argv[0])] + argv[1:] + (["--only", args.only] if args.only and argv[0] == "collect_all.py" else [])
         rc = subprocess.call(cmd, cwd=ROOT)
         if rc != 0:
             print("\n! 步骤「%s」失败（退出码 %s），已中止" % (label, rc))

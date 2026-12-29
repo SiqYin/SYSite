@@ -100,6 +100,7 @@ def main():
                             wuyueCols: document.querySelectorAll('.feat-col.is-wuyue').length,
                             chapters: [...document.querySelectorAll('.chapter-no')].map(e => e.textContent.trim()),
                             fig: fig ? {rect: r(fig), nw: fig.naturalWidth, src: fig.currentSrc, eager: fig.getAttribute('loading') || 'eager', prio: fig.getAttribute('fetchpriority')} : null,
+                            firefly: (() => { const ff = q('#hero-fireflies'); return ff ? {w: ff.width, h: ff.height, disp: getComputedStyle(ff).display} : null; })(),
                             line: (() => { const l = q('.hero-ed-line'); return l ? {lazy: l.getAttribute('loading'), prio: l.getAttribute('fetchpriority')} : null; })(),
                             heroRes: res.map(e => ({name: e.name.split('/').pop().split('?')[0], bytes: e.transferSize || e.encodedBodySize || 0})),
                             lazyImgs: imgs.filter(i => i.getAttribute('loading') === 'lazy').length,
@@ -126,9 +127,11 @@ def main():
                             issues.append({"kind": "hero-priority", "locale": loc_code, "width": w, "fig": info["fig"]})
                         if info["line"] and (info["line"]["lazy"] != "lazy" or info["line"]["prio"] == "high"):
                             issues.append({"kind": "lineart-priority", "locale": loc_code, "width": w, "line": info["line"]})
-                        want_wuyue = 2 if loc_code in ("zh-CN", "zh-TW") else 1
-                        if info["choices"] != 3 or info["slides"] != 3 or info["wuyueCols"] != want_wuyue or info["chapters"] != ["01", "02", "03", "04"]:
-                            issues.append({"kind": "structure", "locale": loc_code, "width": w, "choices": info["choices"], "slides": info["slides"], "wuyue": info["wuyueCols"], "chapters": info["chapters"]})
+                        want_wuyue = 2
+                        if info["choices"] != 3 or info["slides"] != 3 or info["featCols"] != 6 or info["wuyueCols"] != want_wuyue or info["chapters"] != ["01", "02", "03", "04"]:
+                            issues.append({"kind": "structure", "locale": loc_code, "width": w, "choices": info["choices"], "slides": info["slides"], "featCols": info["featCols"], "wuyue": info["wuyueCols"], "chapters": info["chapters"]})
+                        if not info["firefly"] or info["firefly"]["disp"] == "none":
+                            issues.append({"kind": "firefly-missing", "locale": loc_code, "width": w, "firefly": info["firefly"]})
                         # DPR1 下 hero 传输体积：要求 ≤160KB
                         hb = sum(x["bytes"] for x in info["heroRes"])
                         if w <= 390 and hb > 160000:
@@ -169,13 +172,16 @@ def main():
                 return pg.evaluate("""() => { const c = document.querySelector('.feat-col');
                     const m = c ? c.querySelector('.mini') : null; return {title: m ? (m.querySelector('.mini-title')||{}).textContent : '', count: c ? c.querySelectorAll('.mini').length : 0}; }""")
             try:
-                feat0 = pg.evaluate("""() => { const lists=[...document.querySelectorAll('.feat-col .mini-list.scroll')];
-                    const v = lists[0]; return {cols: document.querySelectorAll('.feat-col').length,
+                feat0 = pg.evaluate("""() => { const cols=[...document.querySelectorAll('.feat-col')];
+                    const lists=[...document.querySelectorAll('.feat-col .mini-list.scroll')];
+                    const v = lists[0];
+                    return {cols: cols.length,
                       wuyue: document.querySelectorAll('.feat-col.is-wuyue').length,
+                      colCounts: cols.map(c => c.querySelectorAll('.mini').length),
                       scrollLists: lists.length, clientH: v ? v.clientHeight : 0, scrollH: v ? v.scrollHeight : 0,
                       maxH: v ? v.style.maxHeight : ''}; }""")
                 checks.append({"kind": "featured-initial", "data": feat0})
-                if feat0["cols"] != 6 or feat0["wuyue"] != 2:
+                if feat0["cols"] != 6 or feat0["wuyue"] != 2 or feat0["colCounts"][0] != 30 or feat0["colCounts"][1] != 30:
                     issues.append({"kind": "featured-counts", "data": feat0})
                 if feat0["scrollH"] <= feat0["clientH"]:
                     issues.append({"kind": "featured-not-collapsed", "data": feat0})
@@ -195,9 +201,26 @@ def main():
                 pg.wait_for_timeout(500)
                 after = mini_first()
                 top_grid = pg.evaluate("() => { const g=document.querySelector('[data-sortable=\"videos\"]'); const c=[...g.children].find(x=>!x.classList.contains('filtered-out')&&!x.classList.contains('year-mark')); return c ? c.getAttribute('data-title') : ''; }")
-                checks.append({"kind": "featured-sort", "before": before, "after": after, "grid_top": top_grid})
-                if before["title"] == after["title"] or after["title"].find(top_grid[:12]) < 0:
+                feat_audio = pg.evaluate("""() => { const col=document.querySelectorAll('.feat-col')[1]; if(!col) return {n:0, song:0, qrm:0}; const ms=[...col.querySelectorAll('.mini')]; return {n:ms.length, song:ms.filter(m=>m.getAttribute('data-song')).length, qrm:ms.filter(m=>m.getAttribute('data-qrm')).length}; }""")
+                checks.append({"kind": "featured-sort", "before": before, "after": after, "grid_top": top_grid, "feat_audio": feat_audio})
+                if before["title"] == after["title"] or after["title"].find(top_grid[:12]) < 0 or after["count"] != 30:
                     issues.append({"kind": "featured-sort-failed", "before": before, "after": after, "grid_top": top_grid})
+                if feat_audio["n"] != 30 or feat_audio["song"] != 30 or feat_audio["qrm"] != 30:
+                    issues.append({"kind": "featured-audio-attrs", "data": feat_audio})
+                # 首页音频卡片封面加载与关闭清理
+                pg.locator('.feat-col').nth(1).locator('.mini[data-kind="audio"]').first.click()
+                pg.wait_for_timeout(1200)
+                dk_art = pg.evaluate("""() => { const im=document.getElementById('dk-art'); return {open:document.getElementById('dock').classList.contains('open'), nw:im?im.naturalWidth:0, src:im?(im.getAttribute('src')||''):''}; }""")
+                checks.append({"kind": "home-audio-cover-open", "data": dk_art})
+                if not dk_art["open"] or dk_art["nw"] <= 0:
+                    issues.append({"kind": "home-audio-cover-missing", "data": dk_art})
+                if pg.locator("#dk-close").count():
+                    pg.click("#dk-close")
+                    pg.wait_for_timeout(400)
+                dk_clr = pg.evaluate("() => { const im=document.getElementById('dk-art'); return im ? (im.getAttribute('src') || '') : ''; }")
+                checks.append({"kind": "home-audio-cover-clear", "src": dk_clr})
+                if dk_clr != "":
+                    issues.append({"kind": "home-audio-cover-not-cleared", "src": dk_clr})
                 # 筛选年份 2023，检查空态/折叠与精选联动
                 pg.locator('#videos .chip-btn[data-value="2023"]').click()
                 pg.wait_for_timeout(400)
@@ -331,6 +354,11 @@ def main():
                 checks.append({"kind": "folio-auto", "reduced": reduced, "before": before, "after": after, "changed": changed})
                 if changed != expect_change:
                     issues.append({"kind": "folio-auto-failed", "reduced": reduced, "before": before, "after": after})
+                if reduced == "reduce":
+                    ff_disp = pg.evaluate("() => { const el = document.getElementById('hero-fireflies'); return el ? getComputedStyle(el).display : 'missing'; }")
+                    checks.append({"kind": "firefly-reduced-hidden", "disp": ff_disp})
+                    if ff_disp != "none":
+                        issues.append({"kind": "firefly-not-hidden-reduced", "disp": ff_disp})
                 pg.close()
                 ctx.close()
             b.close()

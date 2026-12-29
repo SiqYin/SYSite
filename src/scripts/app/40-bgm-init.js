@@ -51,7 +51,6 @@
 
   function initBgm() {
     // ---------- 1) 先组播放单：全部来自本地（localStorage / 构建期常量），不等网络 ----------
-    var wuIds = window.SYS_BGM_WU || [];            // 构建期注入的吴语歌单
     var stored = null;
     try { stored = JSON.parse(localStorage.getItem("sys-bgm-list") || "null"); } catch (e) {}
     var songIds = BGM_DEFAULT.slice();   // 默认 5 首
@@ -69,10 +68,9 @@
       bgm.list.push(bgmEntry(songIds[i]));
     }
     bgm.initialCount = Math.min(BGM_DEFAULT.length, bgm.list.length);
-    bgm.userReordered = false;   // 每次进站都重新随机，忽略历史拖拽顺序
     try {
       var m = localStorage.getItem("sys-bgm-mode");
-      if (m) bgm.mode = m;
+      if (m && ["order", "reverse", "shuffle", "loop"].indexOf(m) >= 0) bgm.mode = m;
     } catch (e) {}
     // BGM 是否自动播放：以「询问结果」为准（首次进来先问一次）。
     // 键名用 sys-bgm-asked：旧键 sys-bgm-ask 被「手动点过 BGM 开关」也写过，
@@ -167,23 +165,31 @@
   }
 
   /* 兼容旧引用 */
-  function buildBgmQueue() { buildQueue(); }
+  function buildBgmQueue(keepSong) { buildQueue(keepSong); }
 
-  function buildQueue() {
+  function buildQueue(keepSong) {
     var list = bgm.list;
-    if (bgm.userReordered) {
-      bgm.queue = list.slice();
-      bgm.idx = 0;
-      return;
-    }
-    // 每次进站整单乱序：5 首随机排列，之后按这个顺序依次播完再列表循环
-    var q = list.slice();
-    for (var i = q.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = q[i]; q[i] = q[j]; q[j] = tmp;
+    var q;
+    if (bgm.mode === "reverse") {
+      q = list.slice().reverse();
+    } else if (bgm.mode === "shuffle") {
+      q = list.slice();
+      for (var i = q.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = q[i]; q[i] = q[j]; q[j] = tmp;
+      }
+    } else {
+      // order / loop：严格保持播放单顺序
+      q = list.slice();
     }
     bgm.queue = q;
-    bgm.idx = 0;
+    var newIdx = 0;
+    if (keepSong) {
+      for (var k = 0; k < q.length; k++) {
+        if (q[k].song === keepSong) { newIdx = k; break; }
+      }
+    }
+    bgm.idx = newIdx;
     bgm.roundOne = false;
   }
 
@@ -432,13 +438,19 @@
     if (next) next.addEventListener("click", function () { bgmNext(false); });
     var tg = document.getElementById("bgm-toggle");
     if (tg) tg.addEventListener("click", bgmToggle);
+    var seek = document.getElementById("bgm-seek");
+    if (seek) bindSeek(seek, function (ratio) {
+      var a = bgm.audio;
+      if (a && isFinite(a.duration) && a.duration > 0) a.currentTime = a.duration * ratio;
+    }, t("player.seek"));
     var md = document.getElementById("bgm-mode");
     if (md) md.addEventListener("click", function () {
       var order = ["shuffle", "order", "reverse", "loop"];
+      var cur = bgmCurrent();
       bgm.mode = order[(order.indexOf(bgm.mode) + 1) % order.length];
       try { localStorage.setItem("sys-bgm-mode", bgm.mode); } catch (e) {}
-      buildBgmQueue();
-      bgmPlayAt(0);
+      buildBgmQueue(cur ? cur.song : "");
+      paintBgmActive();
       paintBgmBar();
     });
     var off = document.getElementById("bgm-off");
@@ -465,9 +477,9 @@
     }
     ul.innerHTML = bgm.list.map(function (m, i) {
       return '<li data-i="' + i + '">' +
-        '<span class="bgm-handle" data-drag>⋮⋮</span>' +
+        '<span class="bgm-handle" data-drag aria-hidden="true">⋮⋮</span>' +
         '<span class="bgm-name">' + esc(m.t || t("bgm.unknown")) + (m.a ? '<em>' + esc(m.a) + "</em>" : "") + "</span>" +
-        '<button class="bgm-del" data-del="1" type="button" aria-label="remove">×</button>' +
+        '<button class="bgm-del" data-del="1" type="button" aria-label="' + attr(t("bgm.remove")) + '">×</button>' +
         "</li>";
     }).join("");
     [].slice.call(ul.querySelectorAll("[data-del]")).forEach(function (b) {
@@ -516,11 +528,18 @@
         if (!dragging) return;
         dragging.classList.remove("dragging");
         dragging = null;
-        // 按 DOM 顺序重排播放单
+        // 按 DOM 顺序重排播放单并立即同步队列（保持当前正在播放的曲目）
+        var cur = bgmCurrent();
         var newList = [].slice.call(list.querySelectorAll("li")).map(function (li) {
           return bgm.list[parseInt(li.getAttribute("data-i"), 10)];
         }).filter(Boolean);
-        if (newList.length === bgm.list.length) { bgm.list = newList; bgm.userReordered = true; saveBgmList(); renderBgmList(); }
+        if (newList.length === bgm.list.length) {
+          bgm.list = newList;
+          saveBgmList();
+          buildQueue(cur ? cur.song : "");
+          renderBgmList();
+          paintBgmActive();
+        }
       });
     });
   }
@@ -546,14 +565,13 @@
     var md = document.getElementById("bgm-mode");
     if (md) {
       md.textContent = t("bgm." + bgm.mode);
-      md.title = t("bgm.mode") + "：" + t("bgm." + bgm.mode);
+      md.title = t("bgm.mode") + (window.SYS_LOCALE === "en" ? ": " : "：") + t("bgm." + bgm.mode);
     }
     if (tg) tg.innerHTML = a && !a.paused && !a.muted ? icon("pause") : icon("play");
     if (!a || !fill) return;
     var d = a.duration || 0;
-    var r = d ? (a.currentTime / d) * 100 : 0;
-    fill.style.width = r + "%";
-    if (knob) knob.style.left = r + "%";
+    var ratio = d ? (a.currentTime / d) : 0;
+    paintBar(fill, knob, document.getElementById("bgm-seek"), ratio);
   }
   function bgmPaintProgress() { paintBgmBar(); }
 
@@ -563,7 +581,17 @@
       b.classList.toggle("off", !bgm.enabled);
     }
     var off = document.getElementById("bgm-off");
-    if (off) off.textContent = bgm.enabled ? "⏻" : "⭘";
+    if (off) {
+      // 保留模板内的统一 SVG sprite（#i-power），用类名与 ARIA 表达开关状态
+      if (!off.querySelector("svg")) {
+        off.innerHTML = '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"></use></svg>';
+      }
+      off.classList.toggle("is-off", !bgm.enabled);
+      off.setAttribute("aria-pressed", bgm.enabled ? "true" : "false");
+      var lab = t(bgm.enabled ? "bgm.powerOff" : "bgm.powerOn");
+      off.title = lab;
+      off.setAttribute("aria-label", lab);
+    }
   }
 
   // 供播放器弹窗里的“加入 BGM 播放单”调用
@@ -585,6 +613,8 @@
       no.textContent = t("bgm.askNo");
       no.onclick = function () { bgmAnswer(false); };
     }
+    box.removeAttribute("inert");
+    box.setAttribute("aria-hidden", "false");
     box.classList.add("open");
     // 15 秒不理会自动收起（不打扰浏览），下次进页面会再问
     clearTimeout(bgm.askTimer);
@@ -595,7 +625,13 @@
 
   function hideBgmAsk() {
     var box = document.getElementById("ask-bgm");
-    if (box) box.classList.remove("open");
+    if (box) {
+      var ae = document.activeElement;
+      if (ae && box.contains(ae) && ae.blur) { try { ae.blur(); } catch (e) {} }
+      box.classList.remove("open");
+      box.setAttribute("aria-hidden", "true");
+      box.setAttribute("inert", "");
+    }
     clearTimeout(bgm.askTimer);
   }
 
@@ -637,15 +673,16 @@
           btn.disabled = true;
           return;
         }
-        btn.textContent = "✓ " + t("bgm.added");
+        btn.textContent = t("bgm.already");
         btn.classList.add("bgm-added");
+        btn.disabled = true;
       }
       if (!already) {
         bgm.list.push(bgmEntry(song, info));
         saveBgmList();
         renderBgmList();
         if (!bgm.audio) initBgm();
-        else { buildBgmQueue(); }
+        else { var cur = bgmCurrent(); buildBgmQueue(cur ? cur.song : ""); }
         // 顶栏 BGM 按钮脉冲一下，给个反馈
         var bb = document.getElementById("bgm-btn");
         if (bb) {
@@ -654,11 +691,6 @@
         }
         toast(t("bgm.added"));
       }
-      if (btn) setTimeout(function () {
-        btn.textContent = t("bgm.add");
-        btn.classList.remove("bgm-added");
-        btn.disabled = false;
-      }, 3000);
     });
   }
 
@@ -666,7 +698,12 @@
   var _lyrRsz = null;
   window.addEventListener("resize", function () {
     if (_lyrRsz) clearTimeout(_lyrRsz);
-    _lyrRsz = setTimeout(syncLyrLineH, 160);
+    _lyrRsz = setTimeout(function () {
+      syncLyrLineH();
+      syncProgress();
+      paintVol();
+      paintBgmBar();
+    }, 160);
   });
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -696,7 +733,7 @@
     if (shareXInit) shareXInit.addEventListener("click", closeShareModal);
     bindRise();
     bindTopbar();
-    refreshFeatured();
+    if (typeof bindFireflies === "function") bindFireflies();
   });
 
   /* ---------------- 弹窗体验：滚轮、层级、歌词译文 ---------------- */
@@ -716,12 +753,14 @@
       if (!lrcLines.length) return;
       e.preventDefault();
       var step = e.deltaY > 0 ? -1 : 1;
+      var cur = lastLrcIdx < 0 ? 0 : lastLrcIdx;
       lyrUserOff += step * LYR_LINE_H;
-      var hi = LYR_MID * LYR_LINE_H;
-      var lo = -(Math.max(0, lrcLines.length - 1 - LYR_MID)) * LYR_LINE_H;
+      // 基于当前行 cur 计算完整上下边界：允许滚回第 0 行或滚到末行
+      var hi = cur * LYR_LINE_H;
+      var lo = -(Math.max(0, lrcLines.length - 1 - cur)) * LYR_LINE_H;
       if (lyrUserOff > hi) lyrUserOff = hi;
       if (lyrUserOff < lo) lyrUserOff = lo;
-      applyLyrPos(lastLrcIdx < 0 ? 0 : lastLrcIdx);
+      applyLyrPos(cur);
       clearTimeout(lyrOffTimer);
       lyrOffTimer = setTimeout(function () {
         lyrUserOff = 0;
@@ -735,6 +774,12 @@
      窗体外面（分享按钮、BGM 按钮），pointerdown 命中不到窗体本身，
      开窗后要手动置顶，否则播放器开着时它们会被压在下面。 */
   var zTop = 300;
+  var Z_MAX = 389;   // 始终低于 --z-toast: 400
+  function resetZTop() {
+    zTop = 300;
+    var nodes = document.querySelectorAll("#dock,#room,.op-bubble,#lang-menu,#lang-btn,.lang-btn,#bgm-panel,#bgm-dim,#modal,#search-pop,#share-modal");
+    for (var i = 0; i < nodes.length; i++) nodes[i].style.zIndex = "";
+  }
   function bringToFront(node) {
     var cur = node, top = null;
     while (cur && cur !== document.body) {
@@ -742,10 +787,18 @@
       if (cs.position !== "static" && cs.zIndex !== "auto") top = cur;
       cur = cur.parentElement;
     }
-    if (top) { zTop += 1; top.style.zIndex = String(zTop); }
+    if (top) {
+      zTop = Math.min(Z_MAX, zTop + 1);
+      top.style.zIndex = String(zTop);
+      // BGM 抽屉置顶时，遮罩始终保持在其正下方 1 层
+      if (top.id === "bgm-panel") {
+        var dim = document.getElementById("bgm-dim");
+        if (dim) dim.style.zIndex = String(zTop - 1);
+      }
+    }
   }
   (function () {
-    var SEL = "#dock,#room,.op-bubble,#lang-menu,#lang-btn,.lang-btn,#bgm-panel,#bgm-dim,#modal,#search-pop,#share-modal";
+    var SEL = "#dock,#room,.op-bubble,#lang-menu,#lang-btn,.lang-btn,#bgm-panel,#modal,#search-pop,#share-modal";
     document.addEventListener("pointerdown", function (e) {
       var t0 = e.target;
       if (!t0 || !t0.closest) return;
@@ -802,9 +855,9 @@
     x.send();
   }
   function applyLyricTrans() {
-    if (!ttOn || !ttMap || !el || !el.lyrics) return;
+    if (!ttOn || !ttMap || !el || !el.lyrics) { paintTtState(); return; }
     var it = pl && pl[plIdx];
-    if (!it) return;
+    if (!it) { paintTtState(); return; }
     // 播放列表里的对象字段名不一定和快照一致，统一从候选字段里抽数字 ID
     var cand = [it.song, it.nativeId, it.songId, it.id, (it.extra || {}).songId, it.key];
     var key = "";
@@ -815,7 +868,7 @@
       if (cm) { key = cm[1]; break; }
     }
     var m = key ? ttMap[key] : null;
-    if (!m) return;
+    if (!m) { paintTtState(); return; }
     var nodes = el.lyrics.querySelectorAll(".lyr-line");
     for (var i = 0; i < nodes.length && i < lrcLines.length; i++) {
       var tr = m[lrcLines[i].s];
@@ -825,7 +878,5 @@
       sp.textContent = tr;
       nodes[i].appendChild(sp);
     }
+    paintTtState();
   }
-
-
-})();

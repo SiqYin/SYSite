@@ -6,8 +6,8 @@
 在同一个蓝白编辑式站点里呈现；内容由 GitHub Actions 定时采集与自动更新。
 
 - **零前端框架**：纯 Python 静态生成，四种语言各自输出独立静态页面（8 页 × 4 语 = 32 HTML）。
-- **设计体系「晴蓝 · 流泡」**：冷白蓝底、白卡、原站蓝、少量萤火青；Material You 胶囊气泡滑行 + 编辑排版（Cormorant Garamond / Manrope / 霞鹜文楷三层）。
-- **完整既有功能**：音乐 Dock + 全屏聆听室、歌词三格式与译文、视频官方嵌入弹窗、BGM 抽屉、搜索命令面板 + 独立搜索页、分享明信片与 28 张 OG 图、站内语言检测、SEO/hreflang。
+- **设计体系「晴蓝 · 流泡」**：冷白蓝底、白卡、原站蓝、低功耗萤火青粒子与少量青点缀；Material You 胶囊气泡滑行 + 编辑排版（Cormorant Garamond / Manrope / 霞鹜文楷三层）。
+- **完整既有功能**：音乐 Dock + 全屏聆听室、歌词三格式与译文、视频官方嵌入弹窗、BGM 抽屉、搜索命令面板 + 独立搜索页、分享明信片与 32 张 OG 图、站内语言检测、SEO/hreflang。
 
 设计与令牌细节见 [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md)；工程交接见 [`docs/HANDOVER.md`](docs/HANDOVER.md)。
 
@@ -23,8 +23,8 @@ python scripts/build_all.py --skip-collect   # 不抓取，复用 data/snapshot.
 
 # 分步
 python scripts/collect_all.py                # 三平台采集（带缓存，失败自动沿用旧快照）
-python scripts/build_assets.py               # 封面/头像本地 WebP + hero-hd 派生
-python scripts/build_og.py                   # 28 张 1200×630 OG 卡片
+python scripts/build_assets.py               # 封面/头像本地 WebP
+python scripts/build_og.py                   # 32 张 1200×630 OG 卡片
 python scripts/build_site.py                 # 渲染到 dist/
 python scripts/build_site.py --serve --port 8080   # 构建并本地预览
 python scripts/build_font.py --report .cache/font-report.json   # 霞鹜文楷三层子集
@@ -67,7 +67,7 @@ python scripts/build_site.py                 # 字体更新后再次渲染（内
   切换；分组 `video→audio→post→project`，每组 5 条、单类型 12 条，↑↓/Home/End/Enter，
   标题命中高亮；独立页支持类型/年份组合筛选与索引一致计数。
 - **分享明信片**：Canvas 生成蓝色印章「雪螢」、明信片纸面、二维码与原链接复制；
-  视频卡 880×560、音频卡 640×980。OG 28 张 1200×630 由 `build_og.py` 生成。
+  视频卡 880×560、音频卡 640×980。OG 32 张 1200×630 由 `build_og.py` 生成。
 - **BGM 抽屉**：桌面右侧全高 / 移动底部抽屉，列表增删排序、模式与开关持久化
   （`sys-bgm-list`/`sys-bgm-mode`/`sys-bgm-asked`），起播站内音频时自动让位并在关闭后恢复。
 - **多语言与首访检测**：根路径按 `localStorage` 手选 → 浏览器语言 → IP 归属地
@@ -81,13 +81,13 @@ python scripts/build_site.py                 # 字体更新后再次渲染（内
   `#2472a8 / #1d6fa5 / #1a5276`、墨蓝文字 `#1a2a3a`、辅助 `#46657e / #4c6d88`、
   萤火青 `#3fb6a8` 少量、stale 金 `#e0a12c`；不使用暖黄纸底与朱红/红色。
 - **字体**：
-  - 霞鹜文楷 v1.530 三层（`build_font.py` 生成）：Content 首屏用字（2434 字 / 569KB，排除 HTML/CSS/JS 注释取字）→ Lyrics 歌词/检索用字（1314 字 / 299KB，按需）→ Ext 其余全部汉字 13 片（30249 码位，按需分片）；首屏只 preload Content。
+  - 霞鹜文楷 v1.530 三层（`build_font.py` 生成）：Content 首屏用字（2428 字 / 567KB，排除 HTML/CSS/JS 注释与整份 `config/site.json` 备注取字）→ Lyrics 歌词/检索用字（1315 字 / 299KB，按需）→ Ext 其余全部汉字 13 片（30249 码位，按需分片）；首屏只 preload Content。
   - 拉丁：Cormorant Garamond 400/italic + Manrope 可变字体（SIL OFL 1.1，许可文本随 `src/assets/fonts/`）。
 - **图标**：`src/assets/img/icons.svg` 26 个 symbol，内联注入页面并由 `<use>` 引用。
 - **样式模块**：`src/styles/{tokens,base,legacy,layout,components,pages-home,pages-media,pages-content,pages-data,overlays,player,motion,responsive}.css` + 自动生成 `fonts.css`；构建合并为单文件 `dist/assets/css/main.css`。
-- **脚本模块**：`src/scripts/app/00-core-player.js`、`10-ui-controls.js`、`20-lang-search.js`、`30-share.js`、`40-bgm-init.js` 按文件名排序拼接为单文件 `dist/assets/js/app.js`（保证原有 IIFE 顺序与行为）。
-- **Hero 资产**：`src/assets/hero/`：final 512/768/1024/1536/2048 与 lineart 512/1024 WebP；首屏仅 final 为高优先级非懒加载图。
-- **OG**：`src/assets/og/` 28 张 1200×630 JPEG，`build_og.py` 重绘。
+- **脚本模块**：`src/scripts/app/00-core-player.js`、`10-ui-controls.js`、`20-lang-search.js`、`30-share.js`、`40-bgm-init.js` 按文件名排序合并进单一 IIFE 输出 `dist/assets/js/app.js`（每个源模块各自通过 `node --check`）。
+- **Hero 资产**：`src/assets/hero/`：final 512/768/1024/1536/2048（精修透明底 + 底部淡出遮罩）与 lineart 512/1024 WebP；首屏仅 final 为高优先级非懒加载图，并叠加低功耗萤火青粒子 Canvas `#hero-fireflies`（`prefers-reduced-motion` 下隐藏停用）。已移除未引用的 `hero-hd/` 与 `assets-src/hero/`。
+- **OG**：`src/assets/og/` 32 张 1200×630 JPEG（4 语 × 8 页，含 `search`），`build_og.py` 重绘。
 
 ## 内容与数据来源
 
@@ -104,8 +104,8 @@ python scripts/build_site.py                 # 字体更新后再次渲染（内
 scripts/
   build_site.py          薄入口 → render.cli
   render/                core/templates/base/cards/home/music/video/content/builder/cli
-  build_assets.py        封面/头像压缩 + hero-hd 派生
-  build_og.py            28 张 OG 分享图
+  build_assets.py        封面/头像压缩
+  build_og.py            32 张 OG 分享图
   build_font.py          三层霞鹜文楷子集（--report 校验）
   collect_all.py         采集编排（adapter_bilibili/netease/github + lib_*）
   qa/                    静态/字体/截图/交互/多端/可访问性/性能审计脚本
@@ -114,7 +114,7 @@ src/
   styles/                设计令牌与模块化 CSS（构建合并 main.css）
   scripts/app/           播放器/DOM 控件/语言搜索/分享/BGM 片段（构建拼接 app.js）
   i18n/                  四语界面文案（223 键，四语一致）
-  assets/                covers / avatars / fonts / hero / hero-hd / og / img
+  assets/                covers / avatars / fonts / hero / og / img
 docs/
   DESIGN_SYSTEM.md       设计系统与各批组件契约
   HANDOVER.md            工程交接说明

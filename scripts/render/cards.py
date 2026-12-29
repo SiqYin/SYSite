@@ -8,7 +8,7 @@ class CardsMixin(object):
         heat = st.get("comments") if kind == "audio" else st.get("play")
         bits = []
         if heat:
-            bits.append("%s %s" % (fmt_num(heat),
+            bits.append("%s %s" % (self.fmt_num(heat),
                                    self.t("meta.comments") if kind == "audio" else self.t("meta.play")))
         d = fmt_date(it.get("publishedAt"))
         if d:
@@ -47,7 +47,7 @@ class CardsMixin(object):
         ) % (cls, delay, kind, to_epoch(it.get("publishedAt")), int(heat or 0), esc(qr), esc(qrm), f_attrs,
              esc(it["title"]), esc(meta), esc(embed), esc(it["url"]),
              esc(self.t("player.openSourceAudio" if kind == "audio" else "player.openSource")),
-             PLATFORM_LABEL.get(it["platform"], ""),
+             self.plat_label(it["platform"]),
              " square" if square else "", img, badge_html, dur_html,
              esc(it["title"]), sub_html, esc(meta))
 
@@ -57,7 +57,7 @@ class CardsMixin(object):
         heat = st.get("comments") if kind == "audio" else st.get("play")
         bits = []
         if heat:
-            bits.append("%s %s" % (fmt_num(heat),
+            bits.append("%s %s" % (self.fmt_num(heat),
                                    self.t("meta.comments") if kind == "audio" else self.t("meta.play")))
         d = fmt_date(it.get("publishedAt"))
         if d:
@@ -85,7 +85,7 @@ class CardsMixin(object):
             '<span class="mini-meta">%s</span></span></button>'
           ) % (kind, esc(qr), esc(qrm), song_attr, esc(it["title"]), esc(" · ".join(bits)), esc(embed), esc(it["url"]),
                esc(self.t("player.openSourceAudio" if kind == "audio" else "player.openSource")),
-               PLATFORM_LABEL.get(it["platform"], ""), thumb, cls, rank, esc(it["title"]),
+               self.plat_label(it["platform"]), thumb, cls, rank, esc(it["title"]),
                esc(" · ".join(bits)))
 
     def project_card(self, it, badge=None, delay=0):
@@ -95,7 +95,7 @@ class CardsMixin(object):
         if lang:
             bits.append('<span class="lang-dot"></span>%s' % esc(lang))
         if stars:
-            bits.append("★ %s" % fmt_num(stars))
+            bits.append("★ %s" % self.fmt_num(stars))
         d = fmt_date(it.get("publishedAt"))
         if d:
             bits.append(d)
@@ -111,9 +111,9 @@ class CardsMixin(object):
         ex = it.get("extra") or {}
         bits = []
         if st.get("view"):
-            bits.append("%s %s" % (fmt_num(st["view"]), self.t("meta.view")))
+            bits.append("%s %s" % (self.fmt_num(st["view"]), self.t("meta.view")))
         if st.get("like"):
-            bits.append("%s %s" % (fmt_num(st["like"]), self.t("meta.like")))
+            bits.append("%s %s" % (self.fmt_num(st["like"]), self.t("meta.like")))
         if ex.get("words"):
             bits.append("%s %s" % (ex["words"], self.t("meta.words")))
         d = fmt_date(it.get("publishedAt"))
@@ -135,7 +135,7 @@ class CardsMixin(object):
         if ex.get("words"):
             bits.append("%s %s" % (ex["words"], self.t("meta.words")))
         if ex.get("read"):
-            bits.append("%s %s" % (fmt_num(ex["read"]), self.t("meta.view")))
+            bits.append("%s %s" % (self.fmt_num(ex["read"]), self.t("meta.view")))
         return ('<a class="card rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer">'
                 '<div class="card-cover square">%s<span class="badge">%s</span></div>'
                 '<div class="card-body"><h3 class="card-title">%s</h3>'

@@ -13,15 +13,17 @@ class VideoMixin(object):
         year = dd[:4]
         colls = it.get("collections") or []
         coll = colls[0] if colls else ""
+        cmap = self.coll_display_map()
+        coll_disp = cmap.get(coll, coll) if coll else ""
         embed = bili_embed((it.get("embed") or {}).get("bvid") or it["nativeId"],
                            (it.get("embed") or {}).get("cid"))
         qr = "assets/qr/" + self.qr_name(it)
         qrm = qr_matrix_b64(it.get("url") or "")
-        plat = PLATFORM_LABEL.get(it["platform"], "")
+        plat = self.plat_label(it["platform"])
         label = self.t("player.openSource")
         bits = []
         if heat:
-            bits.append("%s %s" % (fmt_num(heat), self.t("meta.play")))
+            bits.append("%s %s" % (self.fmt_num(heat), self.t("meta.play")))
         if dd:
             bits.append(dd)
         meta = " · ".join(bits)
@@ -29,8 +31,8 @@ class VideoMixin(object):
         badges = []
         if it.get("pinned"):
             badges.append('<span class="vcard-pin">%s</span>' % esc(self.t("videos.pinned")))
-        if coll:
-            badges.append('<span class="vcard-coll">%s</span>' % esc(coll))
+        if coll_disp:
+            badges.append('<span class="vcard-coll">%s</span>' % esc(coll_disp))
         badge_html = ('<span class="vcard-badges">%s</span>' % "".join(badges)) if badges else ""
         img = ('<img src="%s%s" alt="%s" loading="lazy" decoding="async">'
                % (self.prefix, esc(cover), esc(title)) if cover else "")
@@ -39,7 +41,7 @@ class VideoMixin(object):
         if heat:
             play_bits.append('<span class="vcard-play"><svg class="ic ic-fill ic-sm" viewBox="0 0 24 24" aria-hidden="true">'
                              '<use href="#i-play"></use></svg>%s %s</span>'
-                             % (fmt_num(heat), esc(self.t("meta.play"))))
+                             % (self.fmt_num(heat), esc(self.t("meta.play"))))
         if dd:
             play_bits.append('<span class="vcard-date num">%s</span>' % esc(dd))
         meta_html = '<span class="vcard-dot" aria-hidden="true"></span>'.join(play_bits)
@@ -78,7 +80,7 @@ class VideoMixin(object):
                   if ((c.get("titleSrc") or c.get("title")) in used)]
         facts = [
             (str(n), self.t("unit.videos")),
-            (fmt_num(total_play), self.t("stats.totalPlay")),
+            (self.fmt_num(total_play), self.t("stats.totalPlay")),
             ("%.1f" % (total_sec / 3600.0), self.t("stats.hours")),
             (str(len(series)), self.t("filter.collection")),
         ]

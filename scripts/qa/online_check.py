@@ -58,6 +58,18 @@ def main():
         h = htmls.get((loc, "index"), "")
         if h:
             check("lang %s" % loc, ('lang="%s"' % loc) in h)
+            bm = re.search(r'window\.SYS_BUILD="([^"]+)"', h)
+            check("build-hash %s" % loc, bool(bm and not bm.group(1).endswith("-1")), bm.group(1) if bm else "missing")
+            fcols = len(re.findall(r'<div class="feat-col[^"]*"', h))
+            check("feat-cols %s" % loc, fcols == 6, "count=%d" % fcols)
+            if loc == "en":
+                check("no-cn-footer en", "B站" not in h and "网易云" not in h and "万 total" not in h)
+                ev = htmls.get((loc, "videos"), "")
+                if ev:
+                    check("no-cn-wan en/videos", "万 views" not in ev)
+                es = htmls.get((loc, "stats"), "")
+                if es:
+                    check("no-cn-plat en/stats", "哔哩哔哩" not in es and "网易云音乐" not in es and "万" not in es)
             for pat, label in [(r'assets/css/main\.css\?v=[0-9a-f]+', "main.css"),
                                (r'assets/js/app\.js\?v=[0-9a-f]+', "app.js"),
                                (r'assets/fonts/lxgw-wenkai-content\.woff2\?v=[0-9a-f]+', "content font")]:
@@ -112,9 +124,16 @@ def main():
                             if m.type != "error":
                                 return
                             txt = m.text or ""
-                            if "Failed to load resource" in txt or "net::ERR" in txt:
+                            loc_url = ""
+                            try:
+                                loc_url = (m.location or {}).get("url") or ""
+                            except Exception:
+                                pass
+                            # 仅过滤外域 CDN 资源噪声；本站域名任何 4xx/5xx 一律视为真实错误
+                            is_external = any(h in loc_url for h in ("hdslb.com", "126.net", "bilibili.com", "geojs.io", "country.is"))
+                            if is_external and ("Failed to load resource" in txt or "net::ERR" in txt):
                                 return
-                            errs.append(txt[:160])
+                            errs.append((txt + (" @" + loc_url if loc_url else ""))[:200])
 
                         pg.on("console", on_console)
                         pg.on("pageerror", lambda e: errs.append("pageerror:" + str(e)[:160]))

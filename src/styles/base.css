@@ -61,23 +61,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--c-ink-faint) transparent; }
 ::-webkit-scrollbar-thumb { background: var(--c-ink-faint); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* 纸纹：极轻的颗粒与纤维，默认不启用，由页面/外壳按需挂类；pointer-events:none 不挡交互 */
-.paper-grain { position: relative; isolation: isolate; }
-.paper-grain::after {
-  content: "";
-  position: absolute; inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .5;
-  background-image:
-    radial-gradient(rgba(41, 128, 185, .05) .55px, transparent .7px),
-    radial-gradient(rgba(63, 182, 168, .03) .7px, transparent .8px);
-  background-size: 7px 7px, 13px 13px;
-  background-position: 0 0, 3px 5px;
-}
-
 /* 细线分隔与编辑式编号工具 */
-.rule-hairline { height: 1px; background: var(--c-line); border: 0; }
 .eyebrow {
   font-family: var(--font-sans);
   font-size: 11px;

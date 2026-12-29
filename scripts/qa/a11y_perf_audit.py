@@ -128,12 +128,28 @@ A11Y_JS = r"""() => {
     }
   }
   out.closedOverlayBad = [];
-  for (const sel2 of ['#mdrawer', '#dock', '#room', '#modal', '#search-pop', '#share-modal', '#bgm-panel', '#lang-menu']) {
+  for (const sel2 of ['#mdrawer', '#dock', '#room', '#modal', '#search-pop', '#share-modal', '#bgm-panel', '#lang-menu', '#ask-bgm']) {
     const el = document.querySelector(sel2);
     if (!el) continue;
     if (!el.classList.contains('open') && (!el.hasAttribute('inert') || el.getAttribute('aria-hidden') !== 'true')) {
       out.closedOverlayBad.push(sel2);
     }
+  }
+  // 嵌套交互元素检测（role="button" / button / a 内不应再嵌套交互后代）
+  out.nestedInteractive = [];
+  for (const el of document.querySelectorAll('[role="button"] a[href], [role="button"] button, button a[href], a[href] button')) {
+    if (!hiddenOverlay(el)) out.nestedInteractive.push(sel(el));
+  }
+  // 同页多个 <nav> 不得共用同一 aria-label
+  out.duplicateNavLabels = [];
+  const navLabels = {};
+  for (const nv of document.querySelectorAll('nav')) {
+    const lbl = (nv.getAttribute('aria-label') || '').trim();
+    if (!lbl) continue;
+    navLabels[lbl] = (navLabels[lbl] || 0) + 1;
+  }
+  for (const [lbl, cnt] of Object.entries(navLabels)) {
+    if (cnt > 1) out.duplicateNavLabels.push(lbl + '×' + cnt);
   }
   // 对比度
   const parse = (s) => {
@@ -315,6 +331,15 @@ def static_animation_audit():
                 if any(prop == lp or prop.startswith(lp + "-") for lp in layout_props):
                     transitions_bad.append({"file": fn, "prop": val[:80]})
                     break
+    # JS 高频进度/音量条布局属性扫描（禁止再用 .style.width / .style.left）
+    js_dir = os.path.join(ROOT, "src", "scripts", "app")
+    if os.path.isdir(js_dir):
+        for fn in sorted(os.listdir(js_dir)):
+            if not fn.endswith(".js"):
+                continue
+            raw = open(os.path.join(js_dir, fn), encoding="utf-8").read()
+            for m in re.finditer(r"\b(fill|knob|volfill|volknob)\b[^\n;]*\.style\.(width|left)\s*=", raw):
+                transitions_bad.append({"file": "app/" + fn, "prop": m.group(0)[:80]})
     return keyframes_bad, transitions_bad
 
 
@@ -365,7 +390,8 @@ def main():
                     a11y_report[key] = r
                     for field in ("missingAlt", "emptyLinks", "emptyButtons", "unlabeledInputs",
                                   "duplicateIds", "badAriaRefs", "hiddenFocus", "svgNoHidden",
-                                  "positiveTab", "headingJumps", "closedOverlayBad"):
+                                  "positiveTab", "headingJumps", "closedOverlayBad",
+                                  "nestedInteractive", "duplicateNavLabels"):
                         if r.get(field):
                             issues.append({"kind": "a11y-" + field, "loc": loc, "page": page, "items": r[field][:6]})
                     if not r["title"] or not r["desc"] or not r["canonical"]:
@@ -391,6 +417,22 @@ def main():
                     pg.screenshot(path=path, type="jpeg", quality=78)
                     shots.append(path)
                 ctx.close()
+
+            # ---------- 1.5) 首次访问 #ask-bgm 打开态无障碍/对比度 ----------
+            ctx = b.new_context(viewport={"width": 1440, "height": 900}, is_mobile=False, has_touch=False,
+                                device_scale_factor=1, locale="zh-CN")
+            ctx.add_init_script("try{localStorage.setItem('sys-locale','zh-CN');localStorage.setItem('sys-locale-pick','1');}catch(e){}")
+            pg = ctx.new_page()
+            pg.goto(base + "index.html", wait_until="networkidle", timeout=45000)
+            pg.wait_for_timeout(900)
+            ask_open = pg.evaluate("""() => { const a=document.getElementById('ask-bgm'); if(!a) return null; return {open:a.classList.contains('open'), aria:a.getAttribute('aria-hidden'), inert:a.hasAttribute('inert'), vis:getComputedStyle(a).visibility}; }""")
+            if not ask_open or not ask_open["open"] or ask_open["aria"] != "false" or ask_open["inert"] or ask_open["vis"] != "visible":
+                issues.append({"kind": "ask-bgm-open-state", "data": ask_open})
+            else:
+                ar = pg.evaluate(A11Y_JS)
+                for c in ar["contrast"]:
+                    issues.append({"kind": "contrast-ask-bgm", "loc": "zh-CN", "page": "index-ask-bgm", **c})
+            ctx.close()
 
             # ---------- 2) 键盘 skip-link / 焦点可见 ----------
             ctx = new_ctx(b, 1440, 900, "zh-CN", "zh-CN")

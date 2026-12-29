@@ -2,33 +2,14 @@
    规范：只动 transform / opacity / filter；时长用 --dur-fast/mid/slow，缓动用 --ease；
    所有滑动气泡必须按实际动画刷新位置（禁止无动画硬切）；减动效时一律降级为静态。 */
 
-@keyframes ink-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes ink-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-@keyframes ink-pop {
-  from { opacity: 0; transform: scale(.96); }
-  to   { opacity: 1; transform: none; }
-}
-
-/* 供新组件按需挂用（Batch 2+），旧组件仍走 legacy.css */
-.m-fade-in { animation: ink-fade var(--dur-mid) var(--ease) both; }
-.m-rise-in { animation: ink-rise var(--dur-slow) var(--ease) both; }
-.m-pop-in  { animation: ink-pop var(--dur-mid) var(--ease-spring) both; }
-
-/* 渐进增强：支持 View Transitions 的浏览器在页面切换时保持纸墨过渡 */
+/* 渐进增强：支持跨文档 View Transitions 的浏览器在页面切换时保持柔和蓝白过渡 */
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: var(--dur-mid);
     animation-timing-function: var(--ease);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .m-fade-in, .m-rise-in, .m-pop-in { animation: none !important; }
 }

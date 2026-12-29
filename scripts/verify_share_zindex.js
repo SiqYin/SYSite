@@ -17,8 +17,9 @@ function must(name, ok) {
 function joinApp() {
   const dir = path.join(ROOT, "src", "scripts", "app");
   if (!fs.existsSync(dir)) return "";
-  return fs.readdirSync(dir).filter(f => f.endsWith(".js")).sort()
-    .map(f => read(path.join("src", "scripts", "app", f))).join("");
+  const parts = fs.readdirSync(dir).filter(f => f.endsWith(".js")).sort()
+    .map(f => "/* ---- " + f + " ---- */\n" + read(path.join("src", "scripts", "app", f)).trimEnd());
+  return '(function () {\n  "use strict";\n\n' + parts.join("\n\n") + "\n})();\n";
 }
 function block(css, selector, prop) {
   const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

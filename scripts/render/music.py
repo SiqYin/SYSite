@@ -9,7 +9,7 @@ class MusicMixin(object):
         heat = st.get("comments") or 0
         bits = []
         if heat:
-            bits.append("%s %s" % (fmt_num(heat), self.t("meta.comments")))
+            bits.append("%s %s" % (self.fmt_num(heat), self.t("meta.comments")))
         dd = fmt_date(it.get("publishedAt"))
         if dd:
             bits.append(dd)
@@ -24,16 +24,16 @@ class MusicMixin(object):
         embed = (it.get("embed") or {}).get("src", "")
         qr = "assets/qr/" + self.qr_name(it)
         qrm = qr_matrix_b64(it.get("url") or "")
-        plat = PLATFORM_LABEL.get(it["platform"], "")
+        plat = self.plat_label(it["platform"])
         label = self.t("player.openSourceAudio")
         no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
         dur_html = '<span class="track-dur num">%s</span>' % esc(dur) if dur else '<span class="track-dur"></span>'
         album_html = '<span class="track-album card-sub">%s</span>' % esc(album) if album else '<span class="track-album card-sub"></span>'
         return (
-            '<article class="track-row" data-play="1" data-kind="audio" tabindex="0" role="button" '
-            'data-ts="%d" data-heat="%d" data-qr="%s" data-qrm="%s" data-f-year="%s" data-f-album="%s" '
-            'data-song="%s" data-title="%s" data-meta="%s" data-embed="%s" data-source="%s" '
-            'data-source-label="%s" data-platform="%s">'
+            '<article class="track-row" data-ts="%d" data-heat="%d" data-f-year="%s" data-f-album="%s" data-song="%s">'
+            '<button class="track-main" type="button" data-play="1" data-kind="audio" '
+            'data-qr="%s" data-qrm="%s" data-song="%s" data-title="%s" data-meta="%s" data-embed="%s" '
+            'data-source="%s" data-source-label="%s" data-platform="%s">'
             '<span class="track-no num" aria-hidden="true"><span class="track-idx">%s</span>'
             '<span class="track-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>'
             '<span class="card-cover track-cover">%s'
@@ -41,13 +41,14 @@ class MusicMixin(object):
             '<svg class="ic ic-fill" viewBox="0 0 24 24"><use href="#i-play"></use></svg></span></span>'
             '<span class="track-body"><span class="track-title">%s</span>%s</span>'
             '%s'
+            '</button>'
             '<a class="track-ext" href="%s" target="_blank" rel="noopener noreferrer" '
-            'aria-label="%s：%s" title="%s">'
+            'aria-label="%s%s%s" title="%s">'
             '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"></use></svg></a>'
             '</article>'
-        ) % (to_epoch(it.get("publishedAt")), int(heat or 0), esc(qr), esc(qrm), esc(year), esc(album),
-             esc(song_id), esc(it["title"]), esc(meta), esc(embed), esc(it["url"]), esc(label), esc(plat),
-             no, img, esc(it["title"]), album_html, dur_html, esc(it["url"]), esc(label), esc(it["title"]),
+        ) % (to_epoch(it.get("publishedAt")), int(heat or 0), esc(year), esc(album), esc(song_id),
+             esc(qr), esc(qrm), esc(song_id), esc(it["title"]), esc(meta), esc(embed), esc(it["url"]), esc(label), esc(plat),
+             no, img, esc(it["title"]), album_html, dur_html, esc(it["url"]), esc(label), esc(self.colon()), esc(it["title"]),
              esc(label))
 
     def music_body(self):
@@ -67,7 +68,7 @@ class MusicMixin(object):
         fex = (first.get("extra") or {}) if first else {}
         fcover = (first.get("cover") or "") if first else ""
         fsub = " · ".join([x for x in [fex.get("album") or "",
-                                       PLATFORM_LABEL.get(first["platform"], "") if first else ""] if x])
+                                       self.plat_label(first["platform"]) if first else ""] if x])
         now_cover = ('<img id="music-now-art" src="%s%s" alt="" decoding="async">'
                      % (self.prefix, esc(fcover)) if fcover else '<img id="music-now-art" alt="" decoding="async">')
         facts = []

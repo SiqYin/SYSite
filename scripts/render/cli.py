@@ -68,7 +68,7 @@ def main():
                 shutil.copy2(fp, os.path.join(d_js, fn))
     with open(os.path.join(d_js, "app.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write(merge_scripts())
-    for sub in ("covers", "avatars", "fonts", "img", "og", "hero", "hero-hd"):
+    for sub in ("covers", "avatars", "fonts", "img", "og", "hero"):
         s = os.path.join(SRC, "assets", sub)
         if os.path.isdir(s):
             shutil.copytree(s, os.path.join(DIST, "assets", sub), dirs_exist_ok=True)

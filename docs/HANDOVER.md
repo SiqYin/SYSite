@@ -1,7 +1,7 @@
 # 雪萤小驿 · 工程交接说明（HANDOVER）
 
-> 适用版本：`redesign/editorial-ink` 重构完成版（Batch 0–12，2026-12-29）。
-> 详细设计与逐批验收见 `docs/DESIGN_SYSTEM.md` 及项目上下文归档中的 `最终核查报告-12批计划与实现对照.md`。
+> 适用版本：全面审查修复完成版（Batch 0–12 + 34 项审查问题修复，2026-12-29）。
+> 详细设计与逐批验收见 `docs/DESIGN_SYSTEM.md` 及项目上下文归档中的 `最终核查报告-12批计划与实现对照.md` 与 `工作记录/2026-12-29-全面审查修复.md`。
 
 ## 1. 架构速览
 
@@ -10,10 +10,11 @@
   - `templates.py`：`SHELL`、`STYLE_MODULES`、`merge_styles()`、`merge_scripts()`、`icon_sprite()`、`DETECT_SCRIPT`。
   - `base.py`：`BaseBuilder`（i18n `t()`、数据、页头/排序筛选/写文件/资源 URL/locale_url）。
   - `cards.py / home.py / music.py / video.py / content.py`：各页面 Mixin；`builder.py` 组合。
-  - 输出：4 语 × 8 页 = 32 HTML；`dist/assets/{css/main.css, js/app.js, fonts, covers, avatars, hero, hero-hd, og, img, qr...}`；约 467 文件 / 27.4MB。
+  - 输出：4 语 × 8 页 = 32 HTML；`dist/assets/{css/main.css, js/app.js, fonts, covers, avatars, hero, og, img, qr...}`；**718 文件 / 27.7MB**（含 `segno` 本地派生 249 张二维码与 32 张 OG）。
 - **CSS**：`src/styles/` 模块按 `STYLE_MODULES` 合并为 `dist/assets/css/main.css`（`fonts.css` 前置内联）。`legacy.css` 仍保留 532 行被多页复用的基础组件；其余按页拆分在 `pages-home/media/content/data.css`。
-- **JS**：`src/scripts/app/*.js` 5 个片段按文件名排序拼接为单文件 `dist/assets/js/app.js`（单一 IIFE 语义，依赖先后顺序：core-player → ui-controls → lang-search → share → bgm-init）。不要直接改 `dist/`。
-- **字体**：霞鹜文楷 v1.530 三层（Content 2432 字/569KB、Lyrics 1315 字/299KB、Ext 13 片 30249 码位）+ 拉丁 Cormorant/Manrope；`scripts/build_font.py` 生成 `src/styles/fonts.css` 与 `src/assets/fonts/lxgw-wenkai-*.woff2`。首屏只 preload Content。
+- **JS**：`src/scripts/app/*.js` 5 个片段各自为独立语法合法模块（均可 `node --check`），由 `merge_scripts()` 排序包入单一 IIFE 输出 `dist/assets/js/app.js`（依赖顺序：core-player → ui-controls → lang-search → share → bgm-init）。不要直接改 `dist/`。
+- **字体**：霞鹜文楷 v1.530 三层（Content **2428 字 / 567KB**、Lyrics **1315 字 / 299KB**、Ext 13 片 / 30249 码位）+ 拉丁 Cormorant/Manrope；`scripts/build_font.py` 生成 `src/styles/fonts.css` 与 `src/assets/fonts/lxgw-wenkai-*.woff2`。首屏只 preload Content。
+- **行尾规范**：仓库根目录已添加 `.gitattributes`，文本文件统一 LF，二进制文件标记为 binary。
 - **数据**：`data/snapshot.json` 由采集器写入；`data/curated.json` 人工策展；`config/site.json` 站点配置。采集器/adapter 未改。
 - **部署**：`.github/workflows/update.yml` 每 20 分钟 + main push 触发，最终 `dist/` 作为 Pages artifact 发布。
 
@@ -29,9 +30,10 @@ python scripts/build_site.py --serve --port 8080
 ```
 
 - 字体包默认 `.cache/fonts/lxgw-wenkai-v1.530.zip`（CI 自动下载缓存）；缺包时 `build_font.py` 保留仓库已有字体。
-- `build_font.py` 首屏取字排除 HTML/CSS/JS 注释；修改首屏 UI/文案后需重跑并确认 `check_fonts.py`。
-- `build_assets.py` 只增派生 `src/assets/hero-hd/xueying-{final,lineart}-hd.webp`（2048px），不改旧 hero 文件。
-- Hero 512 派生（`xueying-final-512.webp`、`xueying-lineart-512.webp`）已入库，由 `home.py` srcset 引用；如需重建可从 1024 派生物缩图（质量 82/70）。
+- `build_font.py` 首屏取字排除 HTML/CSS/JS 注释与整份 `config/site.json` 备注，使用字符串安全单遍 JS 注释剥离；修改首屏 UI/文案后需重跑并确认 `check_fonts.py`。
+- 已移除未引用的 `assets-src/hero/` 与 `src/assets/hero-hd/`；`build_assets.py` 仅处理封面/头像 WebP。
+- 本地构建需安装 `segno>=1.6`（见 `requirements.txt`），否则不会生成 249 张二维码 PNG 与 `qr-matrix.json`。
+- Hero 5 档透明立绘（512/768/1024/1536/2048）已完成封闭白洞精修与底部柔和渐变，并叠加低功耗 `#hero-fireflies` Canvas 粒子。
 
 ## 3. 测试与质量门禁
 

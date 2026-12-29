@@ -27,7 +27,6 @@ import glob
 import hashlib
 import json
 import os
-import time
 import re
 import shutil
 import sys
@@ -204,11 +203,33 @@ def fmt_duration(sec):
     return "%d:%02d:%02d" % (h, m, s) if h else "%d:%02d" % (m, s)
 
 
-def fmt_num(n):
+def fmt_num(n, locale="zh-CN"):
     try:
         n = int(n or 0)
     except (TypeError, ValueError):
         return ""
+    if locale == "en":
+        if n >= 1000000:
+            v = "%.2f" % (n / 1000000.0)
+            v = v.rstrip("0").rstrip(".")
+            return v + "M"
+        if n >= 10000:
+            v = "%.1f" % (n / 1000.0)
+            v = v.rstrip("0").rstrip(".")
+            return v + "K"
+        return format(n, ",") if n >= 1000 else str(n)
+    if locale == "zh-TW":
+        if n >= 100000000:
+            return "%.1f億" % (n / 100000000.0)
+        if n >= 10000:
+            return "%.1f萬" % (n / 10000.0)
+        return format(n, ",") if n >= 1000 else str(n)
+    if locale == "ja":
+        if n >= 100000000:
+            return "%.1f億" % (n / 100000000.0)
+        if n >= 10000:
+            return "%.1f万" % (n / 10000.0)
+        return format(n, ",") if n >= 1000 else str(n)
     if n >= 100000000:
         return "%.1f亿" % (n / 100000000.0)
     if n >= 10000:
