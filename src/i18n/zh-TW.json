@@ -206,5 +206,12 @@
   "videos.series": "系列合集",
   "videos.seriesFilter": "只看該系列",
   "videos.seriesHint": "選一個系列，只看它的投稿",
-  "videos.pinned": "置頂"
+  "videos.pinned": "置頂",
+  "projects.pinned": "精選",
+  "projects.languages": "語言",
+  "projects.stars": "星標",
+  "projects.link": "開啟儲存庫",
+  "articles.read": "閱讀全文",
+  "articles.columns": "文集欄目",
+  "articles.all": "全部文章"
 }

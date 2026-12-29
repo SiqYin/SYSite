@@ -206,5 +206,12 @@
   "videos.series": "Series",
   "videos.seriesFilter": "View this series",
   "videos.seriesHint": "Pick a series to show only its videos",
-  "videos.pinned": "Pinned"
+  "videos.pinned": "Pinned",
+  "projects.pinned": "Featured",
+  "projects.languages": "Languages",
+  "projects.stars": "Stars",
+  "projects.link": "View repository",
+  "articles.read": "Read article",
+  "articles.columns": "Columns",
+  "articles.all": "All articles"
 }

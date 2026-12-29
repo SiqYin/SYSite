@@ -206,5 +206,12 @@
   "videos.series": "系列合集",
   "videos.seriesFilter": "只看该系列",
   "videos.seriesHint": "选一个系列，只看它的投稿",
-  "videos.pinned": "置顶"
+  "videos.pinned": "置顶",
+  "projects.pinned": "精选",
+  "projects.languages": "语言",
+  "projects.stars": "星标",
+  "projects.link": "打开仓库",
+  "articles.read": "阅读全文",
+  "articles.columns": "文集栏目",
+  "articles.all": "全部文章"
 }

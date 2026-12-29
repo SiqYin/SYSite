@@ -206,5 +206,12 @@
   "videos.series": "シリーズ",
   "videos.seriesFilter": "このシリーズを見る",
   "videos.seriesHint": "シリーズを選んでその動画だけ表示",
-  "videos.pinned": "固定"
+  "videos.pinned": "固定",
+  "projects.pinned": "おすすめ",
+  "projects.languages": "言語",
+  "projects.stars": "スター",
+  "projects.link": "リポジトリを開く",
+  "articles.read": "記事を読む",
+  "articles.columns": "連載コラム",
+  "articles.all": "全記事"
 }

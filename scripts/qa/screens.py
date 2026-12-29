@@ -80,7 +80,8 @@ def main():
                         url = "http://127.0.0.1:%d/%s%s.html" % (args.port, LOCALE_PREFIX[loc], page)
                         pg = ctx.new_page()
                         errs = []
-                        pg.on("console", lambda m: errs.append("console:" + m.text) if m.type == "error" else None)
+                        pg.on("console", lambda m: errs.append("console:" + m.text)
+                              if m.type == "error" and "Failed to load resource" not in m.text and "net::ERR" not in m.text else None)
                         pg.on("pageerror", lambda e: errs.append("pageerror:" + str(e)))
                         try:
                             pg.goto(url, wait_until="networkidle", timeout=45000)

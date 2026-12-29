@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 5 重建后 Content 2006 字 / 463KB、Lyrics 1800 字 / 418KB、Ext 13 片约 7.0MB（覆盖 30422 码位；已补入首页、音乐页/播放器与视频页/弹窗新文案）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 6 重建后 Content 2553 字 / 594KB、Lyrics 1255 字 / 286KB、Ext 13 片约 7.0MB（覆盖 30422 码位；文集摘要/栏目与项目页新文案进入 Content，总子集体积与 Batch 5 基本持平）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -78,7 +78,7 @@
 ## 6. 图标系统
 
 - 单一来源：`src/assets/img/icons.svg`（24×24，仅几何、不带填充/描边），由 `build_site.py` 的 `icon_sprite()` **内联注入每个页面 `<body>` 顶部**（`.icon-sprite` 隐藏）。
-- 现有 22 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share` + Batch 3 新增 `i-arrow-left` + Batch 4 新增 `i-chevron-up`（Dock 展开）。
+- 现有 26 个符号：`i-play / i-pause / i-prev / i-next / i-volume / i-mute / i-search / i-music / i-globe / i-chevron-down / i-arrow-down / i-arrow-right / i-external / i-check / i-power` + Batch 2 新增 `i-home / i-grid / i-menu / i-close / i-share` + Batch 3 新增 `i-arrow-left` + Batch 4 新增 `i-chevron-up`（Dock 展开）+ Batch 6 新增 `i-code / i-keyboard / i-book / i-type`（项目目录线性图标）。
 - 引用：`<svg class="ic ic-fill|ic-line [thin|ic-sm]" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-name"></use></svg>`。
   - `ic-fill`：实心图标（播放/暂停/音量/前后曲/播放 hover 提示），填充继承 `currentColor`，旧上下文 CSS（`.op-btn svg`、`.play-hint svg` 等）仍可覆盖；
   - `ic-line`：线稿（搜索/音乐/语言/箭头/勾选/外链/电源），默认描边 2，`thin` 为 1.8；
@@ -121,6 +121,7 @@ py -3 scripts/qa/shell_audit.py --out "D:\...\截图\batchN\viewports"  # 四语
 py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩阵/Hero LCP/精选联动/Folio 全交互
 py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页矩阵/Dock/聆听室/歌词/筛选排序/失败降级/BGM 互斥/减动效
 py -3 scripts/qa/videos_audit.py --out "D:\...\截图\batchN\videos" # 视频页矩阵/系列筛选/组合计数/空态/排序 FLIP/时间轴/弹窗焦点/iframe 卸载/移动 sheet
+py -3 scripts/qa/content_audit.py --out "D:\...\截图\batchN\content" # 文集/项目矩阵 + snapshot 顺序核对 + 置顶加权 + 展开/移动端信息完整
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
@@ -177,6 +178,21 @@ py -3 scripts/qa/videos_audit.py --out "D:\...\截图\batchN\videos" # 视频页
 - **i18n**：Batch 5 新增 4 键（共 208 键，四语一致）：`videos.series`、`videos.seriesFilter`、`videos.seriesHint`、`videos.pinned`。
 - **QA**：新增 `scripts/qa/videos_audit.py`（四语×5 宽度矩阵、系列联动、组合计数 `2023+吴越春秋=10`、空态 `2021+日月长明=0`、展开 24→36、排序+方向、时间轴自动时间排序与唯一年份标记、模拟 3 枚置顶徽标、弹窗 iframe 参数/焦点循环/分享层级/×/Esc/遮罩卸载与回焦、noEmbed、移动 sheet、横屏）。
 
+## 9.5 文集页与项目页（Batch 6 固化）
+
+- **作用域**：`body.articles-page` / `body.projects-page`（`pages.css`）；两页均跳过通用 `page_head`，由 `articles_body()` / `projects_body()` 自带面包屑与页头。
+- **文集页 `articles_body()`**：
+  - 页头：`JOURNAL` + 年份跨期 `2021 — 2026`、WenKai 大标题、`section.articles.sub`、事实行（65 篇文章 / 9.6万 字 / 2.4万 阅读 / 4 个文集）。
+  - 文集栏目 `#articles`（对应 `articleLists` 4 个）：`.journal-grid` 4 列（≤1000 两列、≤600 单列横排卡）；`.jcard` = 16:9 封面 + 左上 `VOL. 01` + 右上「文集」+ 标题 + 篇数/字数/阅读 + 「阅读全文 →」；全部外链 `_blank noopener noreferrer`。
+  - 全部文章 `#posts .writings-block`：`.post-list[data-reveal="24"]` + `more_button(24, 65)`；`article_row()` 生成 **杂志目录行 `.post-row`**：Cormorant 编号 `.post-no` / 日期 `.post-date`（年 + 月日）/ 栏目 kicker + 标题 `.post-title` + 摘要 `.post-excerpt`（`brief()` 折叠空白截 112 字，CSS 两行 clamp）+ 字数·阅读·点赞 `.post-meta` / 16:9 封面 `.post-cover`（184px）/ 圆形箭头 `.post-arrow`；hover 白底 + 蓝字 + 箭头实心蓝；≤760px 改为单列卡（编号/日期/箭头 → 16:9 封面 → 标题摘要），链接为原生 `<a>`。
+- **项目页 `projects_body()`**：
+  - 页头：`OPEN SOURCE` + `GitHub`、标题、`section.projects.sub`、事实行（38 个项目 / 6 精选 / 28 星标 / 13 语言）。
+  - **精选项目 `PINNED`**（`.pinned-block .prow-list.is-pinned-list`）：取 `fixed_project_items()`，按 GitHub `pinOrder` 升序（0→5）；2 列加权行 `.prow.prow-feature`（浅蓝渐变卡、左 3px 原站蓝标、14px 圆角、Cormorant 30px 编号、蓝底白图标 50px、17px 蓝字名称 + 「精选」徽标、最多 3 行描述、语言/★/日期）；≤1000px 单列。
+  - **全部项目 `REPOSITORIES`**（`.all-block .prow-list`）：沿用 `data()["projects"]` 按最近更新倒序的 38 行（含精选项目，带「精选」徽标与蓝色图标提示），目录顺序不变；`project_row()` 行 = 编号 / 44px 线性图标盒（`project_icon()` 依用途选 `i-keyboard / i-book / i-type / i-globe / i-code`）/ 名称 + 描述（不截断）/ 语言点 + ★ Star + 日期 / 圆形外链 `i-external`；整行是 `<a target="_blank" rel="noopener noreferrer">`，无嵌套链接；≤600px 收紧列宽与字号，语言/Star/日期全部保留可见。
+  - **修掉旧偏差**：`fixed_project_items()` 原 `pinOrder or 999` 把 `pinOrder=0`（wugniu_suwu）误排到最后；改为 `None` 判空后首页精选项目与项目页精选均按 0→5 顺序。
+- **i18n**：Batch 6 新增 7 键（共 215 键，四语一致）：`projects.pinned / languages / stars / link`、`articles.read / columns / all`；英文 `articles.columns` 取 `Columns` 避免与页面标题 `Collections` 重复。
+- **QA**：新增 `scripts/qa/content_audit.py`（四语×5 宽度两页矩阵、snapshot 逐项核对标题/链接/顺序、栏目卡数量、展开 24→36、外链 target/rel、无嵌套 a、精选加权与 pinOrder、首页精选项目顺序同步、移动端信息完整与单列）；`screens.py` 补齐外部 CDN 网络噪声过滤。
+
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
@@ -187,6 +203,7 @@ py -3 scripts/qa/videos_audit.py --out "D:\...\截图\batchN\videos" # 视频页
 | 配色修订 | ✅ | 同日按用户反馈全面回归原站/吴语两站蓝白配色：冷白底 `#f4f9fd`、原站蓝 `#2980b9/#1d6fa5/#1a5276`、萤火青少量；移除暖黄纸底与朱红（含 hero 线稿改深蓝 alpha）。详见 `工作记录/2026-12-28-配色修订-回归原站蓝白.md` |
 | Batch 4 | ✅ | 音乐页两栏目录（sticky 当前曲目 / 标题统计播放全部列表）、筛选排序气泡化与单行滚动；底部 Dock 播放器 + 全屏聆听室替换旧左右双浮层；歌词三格式/译文/音质/分享/加入 BGM/失败降级/键盘焦点/减动效；`music_audit.py` 37 项 0 问题 |
 | Batch 5 | ✅ | 视频页编辑式页头 + 系列合集 spotlight 联动筛选 + 单行气泡筛选/排序/视图；16:9 序号/合集/置顶卡片重设计；排序 FLIP、时间轴自动时间排序；纸白详情 sheet + 深墨舞台视频弹窗（懒挂载/立即卸载/焦点循环/Focus Trap/分享/外链/移动 bottom sheet）；`videos_audit.py` 27 项 0 问题 |
-| Batch 6+ | 待办 | 文集/项目页、统计/关于页、搜索弹层、工程拆分、审计 |
+| Batch 6 | ✅ | 文集页杂志目录（4 栏目卡 + 65 行：编号/日期/栏目/标题/摘要/封面/箭头，移动端单列）；项目页精选项目 2 列加权（pinOrder 0→5）+ 38 行目录（线性图标/名称/描述/语言·Star·日期/外链）；`content_audit.py` 12 项 0 问题 / 54 张 |
+| Batch 7+ | 待办 | 统计/关于页、搜索弹层、工程拆分、审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

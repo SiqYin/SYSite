@@ -700,7 +700,9 @@ class Builder:
             "player_shell": self.player_shell(),
             "body_class": ("home-page" if page == "index" else
                            ("music-page" if page == "music" else
-                            ("videos-page" if page == "videos" else ""))),
+                            ("videos-page" if page == "videos" else
+                             ("articles-page" if page == "articles" else
+                              ("projects-page" if page == "projects" else ""))))),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
                                     separators=(",", ":")),
         }
@@ -1001,8 +1003,10 @@ class Builder:
         快照里没有 pinned 数据时，回落到 config 的 fixedProjects 人工清单。
         """
         pins = [p for p in self.data()["projects"] if p.get("pinned")]
-        pins.sort(key=lambda p: ((p.get("extra") or {}).get("pinOrder") or 999,
-                                 p.get("publishedAt") or ""))
+        def _pin_rank(p):
+            v = (p.get("extra") or {}).get("pinOrder")
+            return (999 if v is None else int(v), p.get("publishedAt") or "")
+        pins.sort(key=_pin_rank)
         if pins:
             return pins
         names = (self.cfg.get("featured") or {}).get("fixedProjects") or []
@@ -1544,6 +1548,231 @@ class Builder:
             "ic_next": ic("next"), "ic_vol": ic("volume"), "ic_close": ic("close", "ic ic-line"),
         }
 
+    # ---------- 文集页 + 项目页（Batch 6） ----------
+    def brief(self, text, limit=112):
+        """摘要压缩：折叠空白并按字数截断，保留原文内容不改写。"""
+        s = " ".join((text or "").split())
+        if len(s) <= limit:
+            return s
+        return s[:limit].rstrip() + "…"
+
+    def project_icon(self, it):
+        """按项目用途选一个线性图标（键盘/词典/字形/网页/代码），纯装饰。"""
+        blob = " ".join([
+            it.get("title") or "", it.get("description") or "",
+            " ".join((it.get("extra") or {}).get("topics") or []),
+        ]).lower()
+        for word in ("输入法", "keyboard", "rime", "fcitx", "仓输入", "input method", "ime ",
+                     "小鹤", "双拼", "输入方案", "拼音输入", "iris"):
+            if word in blob:
+                return "keyboard"
+        for word in ("proxy", "bridge", "patcher", "diagram", "gram", "client", "asr",
+                     "桌面客户端", "客户端", "grammar"):
+            if word in blob:
+                return "code"
+        for word in ("词典", "辞典", "字典", "translate", "翻译", "translator", "dictionary"):
+            if word in blob:
+                return "book"
+        for word in ("opencc", "字表", "汉字", "漢字", "正字", "字形", "字体", "font",
+                     "汉字方案", "简化字", "二简字"):
+            if word in blob:
+                return "type"
+        for word in ("查询", "查詢", "韵图", "韻圖", "网页", "網站", "网站", "转写", "轉寫",
+                     "转换", "轉換", "converter", "transliter", "lookup", "website", "site"):
+            if word in blob:
+                return "globe"
+        return "code"
+
+    def project_row(self, it, idx, delay=0, featured=False):
+        """项目目录行：编号 / 线性图标 / 名称 / 描述 / 语言·Star·日期 / 外链；featured 用于精选加权。"""
+        ex = it.get("extra") or {}
+        lang = (it.get("tags") or [None])[0]
+        stars = (it.get("stats") or {}).get("stars")
+        dd = fmt_date(it.get("publishedAt"))
+        title = it.get("title") or ""
+        bits = []
+        if lang:
+            bits.append('<span class="prow-lang"><i class="lang-dot" aria-hidden="true"></i>%s</span>' % esc(lang))
+        bits.append('<span class="prow-stars"><span aria-hidden="true">★</span> %s</span>'
+                    % fmt_num(stars or 0))
+        if dd:
+            bits.append('<span class="prow-date num">%s</span>' % esc(dd))
+        badge = ('<span class="prow-badge">%s</span>' % esc(self.t("projects.pinned"))) if it.get("pinned") else ""
+        cls = "prow rise" + (" prow-feature" if featured else "") + (" is-pinned" if it.get("pinned") else "")
+        no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
+        return (
+            '<a class="%s" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer" '
+            'data-pinned="%s"%s aria-label="%s：%s">'
+            '<span class="prow-no num" aria-hidden="true">%s</span>'
+            '<span class="prow-icon" aria-hidden="true">'
+            '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-%s"></use></svg></span>'
+            '<span class="prow-main"><span class="prow-head"><span class="prow-name">%s</span>%s</span>'
+            '<span class="prow-desc">%s</span>'
+            '<span class="prow-meta">%s</span></span>'
+            '<span class="prow-link" aria-hidden="true">'
+            '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-external"></use></svg></span>'
+            '</a>'
+        ) % (cls, delay, esc(it["url"]), "1" if it.get("pinned") else "0",
+             (' data-pin-order="%s"' % esc(str(ex.get("pinOrder")))) if featured and ex.get("pinOrder") is not None else "",
+             esc(self.t("projects.link")), esc(title), no, self.project_icon(it),
+             esc(title), badge, esc(it.get("description") or ""), "".join(bits))
+
+    def projects_body(self):
+        d = self.data()
+        projects = d["projects"]
+        pins = self.fixed_project_items()
+        stars = sum(((p.get("stats") or {}).get("stars") or 0) for p in projects)
+        langs = []
+        for p in projects:
+            lg = (p.get("tags") or [None])[0]
+            if lg and lg not in langs:
+                langs.append(lg)
+        facts = [
+            (str(len(projects)), self.t("unit.projects")),
+            (str(len(pins)), self.t("projects.pinned")),
+            (fmt_num(stars), self.t("projects.stars")),
+            (str(len(langs)), self.t("projects.languages")),
+        ]
+        fact_html = "".join('<span class="projects-fact"><b class="num">%s</b><span>%s</span></span>'
+                            % (esc(v), esc(k)) for v, k in facts)
+        pin_rows = "".join(self.project_row(p, i, delay=min(i, 6) * 40, featured=True)
+                           for i, p in enumerate(pins))
+        all_rows = "".join(self.project_row(p, i, delay=min(i, 8) * 24)
+                           for i, p in enumerate(projects))
+        pin_block = ""
+        if pins:
+            pin_block = (
+                '<div class="pinned-block">'
+                '<div class="ed-subhead"><span class="eyebrow">PINNED</span>'
+                '<h2>%s</h2><span class="sub">%d %s</span></div>'
+                '<div class="prow-list is-pinned-list">%s</div></div>'
+                % (esc(self.t("pin.projects")), len(pins), esc(self.t("unit.projects")), pin_rows))
+        return (
+            '<section class="section projects-sec" id="projects"><div class="wrap">'
+            '<a class="crumb projects-crumb" href="%s">← %s</a>'
+            '<header class="projects-head rise">'
+            '<div class="projects-head-top"><span class="eyebrow">OPEN SOURCE</span>'
+            '<span class="projects-years num">GitHub</span></div>'
+            '<h1 class="projects-title">%s</h1>'
+            '<p class="projects-tagline">%s</p>'
+            '<div class="projects-facts">%s</div>'
+            '</header>'
+            '%s'
+            '<div class="all-block">'
+            '<div class="ed-subhead"><span class="eyebrow">REPOSITORIES</span>'
+            '<h2>%s</h2><span class="sub">%d %s</span></div>'
+            '<div class="prow-list">%s</div></div>'
+            '</div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(self.t("nav.projects")),
+             esc(self.t("section.projects.sub")), fact_html, pin_block,
+             esc(self.t("section.projects")), len(projects), esc(self.t("unit.projects")), all_rows)
+
+    def journal_card(self, c, idx, delay=0):
+        """文集栏目卡（对应原 articleLists）：封面 + VOL 编号 + 标题 + 篇数/字数/阅读 + 阅读全文。"""
+        ex = c.get("extra") or {}
+        cover = c.get("cover")
+        img = ('<img src="%s%s" alt="" loading="lazy" decoding="async">'
+               % (self.prefix, esc(cover)) if cover else "")
+        bits = ["%s %s" % (c.get("itemCount") or 0, self.t("meta.pieces"))]
+        if ex.get("words"):
+            bits.append("%s %s" % (fmt_num(ex["words"]), self.t("meta.words")))
+        if ex.get("read"):
+            bits.append("%s %s" % (fmt_num(ex["read"]), self.t("meta.view")))
+        return (
+            '<a class="jcard rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer">'
+            '<span class="jcard-cover">%s<span class="jcard-vol num">VOL. %02d</span>'
+            '<span class="jcard-kind">%s</span></span>'
+            '<span class="jcard-body"><span class="jcard-title">%s</span>'
+            '<span class="jcard-meta">%s</span>'
+            '<span class="jcard-more">%s'
+            '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-right"></use></svg>'
+            '</span></span></a>'
+        ) % (delay, esc(c["url"]), img, idx + 1, esc(self.t("card.collection")), esc(c["title"]),
+             "".join("<span>%s</span>" % esc(b) for b in bits), esc(self.t("articles.read")))
+
+    def article_row(self, it, idx, delay=0):
+        """文集杂志目录行：编号 / 日期 / 栏目·标题·摘要·阅读数据 / 封面 / 箭头。"""
+        st = it.get("stats") or {}
+        ex = it.get("extra") or {}
+        dd = fmt_date(it.get("publishedAt"))
+        year = dd[:4] if dd else ""
+        md = dd[5:] if dd else ""
+        bits = []
+        if ex.get("words"):
+            bits.append("%s %s" % (ex["words"], self.t("meta.words")))
+        if st.get("view"):
+            bits.append("%s %s" % (fmt_num(st["view"]), self.t("meta.view")))
+        if st.get("like"):
+            bits.append("%s %s" % (fmt_num(st["like"]), self.t("meta.like")))
+        cols = it.get("collections") or []
+        kicker = '<span class="post-kicker">%s</span>' % esc(cols[0]) if cols else ""
+        cover = it.get("cover")
+        img = ('<img src="%s%s" alt="" loading="lazy" decoding="async">'
+               % (self.prefix, esc(cover)) if cover else "")
+        no = ("%02d" % (idx + 1)) if idx < 99 else str(idx + 1)
+        return (
+            '<a class="post-row rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer" '
+            'aria-label="%s：%s">'
+            '<span class="post-no num" aria-hidden="true">%s</span>'
+            '<span class="post-date num"><b>%s</b><span>%s</span></span>'
+            '<span class="post-main">%s<span class="post-title">%s</span>'
+            '<span class="post-excerpt">%s</span>'
+            '<span class="post-meta">%s</span></span>'
+            '<span class="post-cover">%s</span>'
+            '<span class="post-arrow" aria-hidden="true">'
+            '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-arrow-right"></use></svg></span>'
+            '</a>'
+        ) % (delay, esc(it["url"]), esc(self.t("articles.read")), esc(it["title"]), no,
+             esc(year), esc(md), kicker, esc(it["title"]),
+             esc(self.brief(it.get("description"), 112)), esc(" · ".join(bits)), img)
+
+    def articles_body(self):
+        d = self.data()
+        posts = d["posts"]
+        lists = d["articleLists"]
+        words = sum(((p.get("extra") or {}).get("words") or 0) for p in posts)
+        views = sum(((p.get("stats") or {}).get("view") or 0) for p in posts)
+        years = sorted({fmt_date(p.get("publishedAt"))[:4] for p in posts if fmt_date(p.get("publishedAt"))})
+        yr = ("%s — %s" % (years[0], years[-1])) if len(years) > 1 else (years[0] if years else "")
+        facts = [
+            (str(len(posts)), self.t("unit.articles")),
+            (fmt_num(words), self.t("meta.words")),
+            (fmt_num(views), self.t("meta.view")),
+            (str(len(lists)), self.t("unit.collections")),
+        ]
+        fact_html = "".join('<span class="articles-fact"><b class="num">%s</b><span>%s</span></span>'
+                            % (esc(v), esc(k)) for v, k in facts)
+        cols_html = ""
+        if lists:
+            cols_html = (
+                '<div class="journal-block" id="articles">'
+                '<div class="ed-subhead"><span class="eyebrow">COLUMNS</span>'
+                '<h2>%s</h2><span class="sub">%d %s</span></div>'
+                '<div class="journal-grid">%s</div></div>'
+                % (esc(self.t("articles.columns")), len(lists), esc(self.t("unit.collections")),
+                   "".join(self.journal_card(c, i, delay=min(i, 6) * 45) for i, c in enumerate(lists))))
+        rows = "".join(self.article_row(p, i, delay=min(i, 8) * 30) for i, p in enumerate(posts))
+        return (
+            '<section class="section articles-sec" id="posts"><div class="wrap">'
+            '<a class="crumb articles-crumb" href="%s">← %s</a>'
+            '<header class="articles-head rise">'
+            '<div class="articles-head-top"><span class="eyebrow">JOURNAL</span>'
+            '<span class="articles-years num">%s</span></div>'
+            '<h1 class="articles-title">%s</h1>'
+            '<p class="articles-tagline">%s</p>'
+            '<div class="articles-facts">%s</div>'
+            '</header>'
+            '%s'
+            '<div class="writings-block">'
+            '<div class="ed-subhead"><span class="eyebrow">WRITINGS</span>'
+            '<h2>%s</h2><span class="sub">%d %s</span></div>'
+            '<div class="post-list" data-reveal="24">%s</div>%s</div>'
+            '</div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(yr), esc(self.t("nav.articles")),
+             esc(self.t("section.articles.sub")), fact_html, cols_html,
+             esc(self.t("articles.all")), len(posts), esc(self.t("unit.articles")),
+             rows, self.more_button(24, len(posts)))
+
     def page_body(self, page):
         d = self.data()
         if page == "videos":
@@ -1551,25 +1780,9 @@ class Builder:
         if page == "music":
             return [self.music_body()]
         if page == "projects":
-            return [self.section("projects",
-                                 [self.project_card(p, delay=min(i, 6) * 50) for i, p in enumerate(d["projects"])],
-                                 cls="repos", sub="%d %s" % (len(d["projects"]), self.t("unit.projects")))]
+            return [self.projects_body()]
         if page == "articles":
-            out = []
-            if d["articleLists"]:
-                out.append(self.section("articles",
-                                        [self.collection_card(c, delay=min(i, 6) * 50)
-                                         for i, c in enumerate(d["articleLists"])],
-                                        cls="albums",
-                                        sub="%d %s" % (len(d["articleLists"]), self.t("unit.collections"))))
-            out.append('<section class="section" id="posts"><div class="wrap">'
-                       '<div class="section-head"><h2>%s</h2><span class="sub">%s</span></div>'
-                       '<div class="posts" data-reveal="24">%s</div>%s</div></section>'
-                       % (esc(self.t("section.articles")),
-                          esc("%d %s" % (len(d["posts"]), self.t("unit.articles"))),
-                          "".join(self.post_row(p, delay=min(i, 8) * 35) for i, p in enumerate(d["posts"])),
-                          self.more_button(24, len(d["posts"]))))
-            return out
+            return [self.articles_body()]
         return []
 
     def about_body(self):
@@ -1800,7 +2013,7 @@ class Builder:
             else:
                 body = "".join(self.page_body(page))
                 title = "%s · %s" % (self.t("nav.%s" % page), self.t("site.name"))
-            if page not in ("music", "videos"):
+            if page not in ("music", "videos", "articles", "projects"):
                 body = self.page_head(page) + body
             p = os.path.join(self.out_dir(), page + ".html")
             with open(p, "w", encoding="utf-8") as f:
