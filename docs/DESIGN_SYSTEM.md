@@ -122,6 +122,7 @@ py -3 scripts/qa/home_audit.py --out "D:\...\截图\batchN\home"   # 首页矩�
 py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页矩阵/Dock/聆听室/歌词/筛选排序/失败降级/BGM 互斥/减动效
 py -3 scripts/qa/videos_audit.py --out "D:\...\截图\batchN\videos" # 视频页矩阵/系列筛选/组合计数/空态/排序 FLIP/时间轴/弹窗焦点/iframe 卸载/移动 sheet
 py -3 scripts/qa/content_audit.py --out "D:\...\截图\batchN\content" # 文集/项目矩阵 + snapshot 顺序核对 + 置顶加权 + 展开/移动端信息完整
+py -3 scripts/qa/stats_about_audit.py --out "D:\...\截图\batchN\data" # 统计/关于矩阵 + snapshot 数字核对 + Top10 播放 + 关于原文逐字核对 + 移动端
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
@@ -193,6 +194,21 @@ py -3 scripts/qa/content_audit.py --out "D:\...\截图\batchN\content" # 文集/
 - **i18n**：Batch 6 新增 7 键（共 215 键，四语一致）：`projects.pinned / languages / stars / link`、`articles.read / columns / all`；英文 `articles.columns` 取 `Columns` 避免与页面标题 `Collections` 重复。
 - **QA**：新增 `scripts/qa/content_audit.py`（四语×5 宽度两页矩阵、snapshot 逐项核对标题/链接/顺序、栏目卡数量、展开 24→36、外链 target/rel、无嵌套 a、精选加权与 pinOrder、首页精选项目顺序同步、移动端信息完整与单列）；`screens.py` 补齐外部 CDN 网络噪声过滤。
 
+## 9.6 统计页与关于页（Batch 7 固化）
+
+- **作用域**：`body.stats-page` / `body.about-page`（`pages.css`）；两页跳过通用 `page_head`，由 `stats_body()` / `about_body()` 自带面包屑与页头。无新增 i18n 键（仍 215 键）、无新增图标（仍 26 symbol）、无新增字体子集变化。
+- **统计页 `stats_body()`**：
+  - 页头：`DATA` + 年份跨期 `2021 — 2026`、大标题「数据统计」、`stats.sub`。
+  - 概览 `.stats-grid` 3×3 九宫格（桌面与移动均 3 列）：视频 101 / 歌曲 43 / 文章 65 / 文集 4 / 项目 38 / 总播放 358.9万 / 总评论 248 / 小时 10 / 跨年 6；每格 Cormorant 序号 `.stat-idx` + 大数字 `.stat-big`（Manrope/Cormorant）+ 标签；原 8 项数据全保留并补入文章数；下方 `stats.note`。
+  - 年度发布趋势：按年**堆叠条**（视频 `--c-accent`、歌曲 `--c-firefly`、文章 `--blue-400`，**不用朱红/暖色**），宽度相对峰值年，行带 `data-year/data-total/data-video/data-song/data-post`，分段类 `.cseg`（避开旧 `.seg` 分段控件样式）；图例用 `nav.videos/music/articles`。
+  - 平台分布：沿用原统计口径（全部条目除专辑元数据）→ 哔哩哔哩 166 / 网易云音乐 43 / GitHub 38；条色 `plat-bili` 原站蓝、`plat-netease` 萤火青、`plat-github` 深蓝 `#1a5276`；标签 nowrap（列宽 84px / 移动 72px）。
+  - Top10 排行：沿用 `mini()`（保留 `[data-play]`/`data-kind`/`data-song` 钩子），重排为 `.stats-rank` 行（54px 封面、Cormorant 蓝色序号、两行标题、meta）；视频与歌曲各 10 条；点击仍走原视频弹窗 / 音频 Dock。
+- **关于页 `about_body()`**：
+  - 陈述式首屏 `.about-hero`：`ABOUT` + `site.tagline`、`h1` 「关于」、原 `about.body || bilibili.bio` **逐字**以大字 `.about-statement`（clamp 1.15–1.62rem / 行高 1.9）呈现、`site.desc` 副句；右侧 `.about-sign` 蓝印 `.about-seal`（`雪螢` 竖排，原站蓝渐变 + 白色内线）、署名 `雪螢SiqYin`、三个平台 handle（`UID 88266659 · SiqYin · 网易音乐人 56102929`）；≤760px 署名改横排。
+  - 平台主页 `.plat-list`：3 行 `.plat-row`（编号 / 本地头像 `avatarLocal` / 平台名 + handle / 右对齐指标（4,005 哔哩哔哩粉丝 · 43 首歌曲 · 38 个项目）/ 圆形外链），链接保留原 `profiles.*.url`、`target=_blank rel="noopener noreferrer"`；hover 抬升 + 蓝边 + 箭头蓝底。
+  - 数据概览 `.about-stats`：5 项原数据（101 支视频 / 4 个文集 / 65 篇文章 / 43 首歌曲 / 38 个项目），细线大数字带；下方 `hero.note`；≤600px 两列 + 末项跨列。
+- **QA**：新增 `scripts/qa/stats_about_audit.py`（四语×5 宽度矩阵、九格/年度堆叠/平台/Top10 与 `snapshot.json` 计算逐项核对、Top10 视频弹窗与音频 Dock 播放+关闭卸载、关于 bio/站名/seal/平台链接/handle/指标/概览逐字核对、头像加载、hover、移动端 3 列概览与平台/概览可见性）。
+
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
@@ -204,6 +220,7 @@ py -3 scripts/qa/content_audit.py --out "D:\...\截图\batchN\content" # 文集/
 | Batch 4 | ✅ | 音乐页两栏目录（sticky 当前曲目 / 标题统计播放全部列表）、筛选排序气泡化与单行滚动；底部 Dock 播放器 + 全屏聆听室替换旧左右双浮层；歌词三格式/译文/音质/分享/加入 BGM/失败降级/键盘焦点/减动效；`music_audit.py` 37 项 0 问题 |
 | Batch 5 | ✅ | 视频页编辑式页头 + 系列合集 spotlight 联动筛选 + 单行气泡筛选/排序/视图；16:9 序号/合集/置顶卡片重设计；排序 FLIP、时间轴自动时间排序；纸白详情 sheet + 深墨舞台视频弹窗（懒挂载/立即卸载/焦点循环/Focus Trap/分享/外链/移动 bottom sheet）；`videos_audit.py` 27 项 0 问题 |
 | Batch 6 | ✅ | 文集页杂志目录（4 栏目卡 + 65 行：编号/日期/栏目/标题/摘要/封面/箭头，移动端单列）；项目页精选项目 2 列加权（pinOrder 0→5）+ 38 行目录（线性图标/名称/描述/语言·Star·日期/外链）；`content_audit.py` 12 项 0 问题 / 54 张 |
-| Batch 7+ | 待办 | 统计/关于页、搜索弹层、工程拆分、审计 |
+| Batch 7 | ✅ | 统计页：3×3 大数字概览 + 年度堆叠趋势（蓝阶/萤火青）+ 平台分布 + Top10（保留播放钩子）；关于页：陈述式首屏 + 蓝印署名 + 平台目录行（本地头像/handle/指标/外链）+ 数据概览；原文逐字保留；`stats_about_audit.py` 16 项 0 问题 / 55 张 |
+| Batch 8+ | 待办 | 搜索命令面板/独立页、分享弹窗/OG、BGM 抽屉、弹层统一，工程拆分、审计 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

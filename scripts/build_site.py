@@ -702,7 +702,9 @@ class Builder:
                            ("music-page" if page == "music" else
                             ("videos-page" if page == "videos" else
                              ("articles-page" if page == "articles" else
-                              ("projects-page" if page == "projects" else ""))))),
+                              ("projects-page" if page == "projects" else
+                               ("stats-page" if page == "stats" else
+                                ("about-page" if page == "about" else ""))))))),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
                                     separators=(",", ":")),
         }
@@ -1786,46 +1788,80 @@ class Builder:
         return []
 
     def about_body(self):
+        """关于页（Batch 7）：陈述式首屏 + 蓝印署名 + 平台目录行 + 数据概览；保留原正文/名称/平台链接与数量。"""
         d = self.data()
         about = self.curated.get("about") or {}
         prof = self.profiles
         bili, github, netease = (prof.get(k) or {} for k in ("bilibili", "github", "netease"))
         name = bili.get("name") or self.cfg["site"]["owner"]
         body = about.get("body") or bili.get("bio") or ""
+        seal = name[:2] if name else self.t("site.name")
+        handles = [x.get("handle") for x in (bili, github, netease) if x.get("handle")]
 
-        plat = []
-        if bili.get("url"):
-            plat.append('<a class="plat-card" href="%s" target="_blank" rel="noopener noreferrer">'
-                        '<span><span class="pname">%s</span><br><span class="pdesc">%s %s</span></span></a>'
-                        % (esc(bili["url"]), esc(PLATFORM_LABEL["bilibili"]),
-                           fmt_num((bili.get("stats") or {}).get("followers")), esc(self.t("unit.fans"))))
-        if netease.get("url"):
-            plat.append('<a class="plat-card" href="%s" target="_blank" rel="noopener noreferrer">'
-                        '<span><span class="pname">%s</span><br><span class="pdesc">%s %s</span></span></a>'
-                        % (esc(netease["url"]), esc(PLATFORM_LABEL["netease"]),
-                           len(d["songs"]), esc(self.t("unit.tracks"))))
-        if github.get("url"):
-            plat.append('<a class="plat-card" href="%s" target="_blank" rel="noopener noreferrer">'
-                        '<span><span class="pname">%s</span><br><span class="pdesc">%s %s</span></span></a>'
-                        % (esc(github["url"]), esc(PLATFORM_LABEL["github"]),
-                           len(d["projects"]), esc(self.t("unit.projects"))))
+        plats = []
+        def add_plat(pf, icon, metric_n, metric_unit, delay):
+            if not pf or not pf.get("url"):
+                return
+            av = pf.get("avatarLocal")
+            av_html = ('<img src="%s%s" alt="" loading="lazy" decoding="async">'
+                       % (self.prefix, esc(av)) if av else
+                       '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-%s"></use></svg>' % icon)
+            plats.append(
+                '<a class="plat-row rise" data-delay="%d" href="%s" target="_blank" rel="noopener noreferrer" '
+                'data-platform="%s">'
+                '<span class="plat-no num" aria-hidden="true">%02d</span>'
+                '<span class="plat-avatar">%s</span>'
+                '<span class="plat-main"><span class="plat-name">%s</span>'
+                '<span class="plat-handle">%s</span></span>'
+                '<span class="plat-metric"><b class="num">%s</b><span>%s</span></span>'
+                '<span class="plat-link" aria-hidden="true">'
+                '<svg class="ic ic-line" viewBox="0 0 24 24"><use href="#i-external"></use></svg></span>'
+                '</a>' % (delay, esc(pf["url"]), esc(pf.get("platform", "")), len(plats) + 1, av_html,
+                          esc(PLATFORM_LABEL.get(pf.get("platform", ""), pf.get("platform", ""))),
+                          esc(pf.get("handle") or ""), esc(str(metric_n)), esc(metric_unit)))
+        add_plat(bili, "play", fmt_num((bili.get("stats") or {}).get("followers")), self.t("unit.fans"), 0)
+        add_plat(netease, "music", str(len(d["songs"])), self.t("unit.tracks"), 45)
+        add_plat(github, "code", str(len(d["projects"])), self.t("unit.projects"), 90)
 
         rows = [(len(d["videos"]), self.t("unit.videos")),
                 (len(d["articleLists"]), self.t("unit.collections")),
                 (len(d["posts"]), self.t("unit.articles")),
                 (len(d["songs"]), self.t("unit.tracks")),
                 (len(d["projects"]), self.t("unit.projects"))]
-        stats = "".join('<div class="stat"><b>%s</b><span>%s</span></div>' % (esc(str(n)), esc(k))
-                        for n, k in rows)
-        return ('<section class="section"><div class="wrap">'
-                '<div class="about-card rise"><h2 style="margin:0 0 10px;font-size:20px;font-weight:500;'
-                'color:var(--blue-800)">%s</h2><p>%s</p></div>'
-                '<div class="subsection-head" style="margin-top:30px"><h3>%s</h3></div>'
-                '<div class="plat-grid">%s</div>'
-                '<div class="subsection-head" style="margin-top:30px"><h3>%s</h3></div>'
-                '<div class="hero-stats">%s</div></div></section>'
-                ) % (esc(name), esc(body), esc(self.t("about.platforms")), "".join(plat),
-                     esc(self.t("about.overview")), stats)
+        stats = "".join('<div class="about-stat"><b class="num">%s</b><span>%s</span></div>'
+                        % (esc(str(n)), esc(k)) for n, k in rows)
+        return (
+            '<section class="section about-sec" id="about"><div class="wrap">'
+            '<a class="crumb about-crumb" href="%s">← %s</a>'
+            '<header class="about-hero rise">'
+            '<div class="about-hero-copy">'
+            '<div class="about-hero-top"><span class="eyebrow">ABOUT</span>'
+            '<span class="about-kicker">%s</span></div>'
+            '<h1 class="about-title">%s</h1>'
+            '<p class="about-statement">%s</p>'
+            '<p class="about-desc">%s</p>'
+            '</div>'
+            '<aside class="about-sign" aria-label="%s">'
+            '<span class="about-seal" aria-hidden="true">%s</span>'
+            '<span class="about-sign-name">%s</span>'
+            '<span class="about-sign-handles">%s</span>'
+            '</aside>'
+            '</header>'
+            '<div class="about-section">'
+            '<div class="ed-subhead"><span class="eyebrow">PLATFORMS</span>'
+            '<h2>%s</h2><span class="sub">%d</span></div>'
+            '<div class="plat-list">%s</div></div>'
+            '<div class="about-section">'
+            '<div class="ed-subhead"><span class="eyebrow">OVERVIEW</span>'
+            '<h2>%s</h2></div>'
+            '<div class="about-stats">%s</div>'
+            '<p class="about-note">%s</p></div>'
+            '</div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(self.t("site.tagline")),
+             esc(self.t("about.title")), esc(body), esc(self.t("site.desc")), esc(name),
+             esc(seal), esc(name), esc(" · ".join(handles)),
+             esc(self.t("about.platforms")), len(plats), "".join(plats),
+             esc(self.t("about.overview")), stats, esc(self.t("hero.note")))
 
     def search_body(self):
         d = self.data()
@@ -1849,7 +1885,7 @@ class Builder:
                      chips, ychips, esc(self.t("search.hint")))
 
     def stats_body(self):
-        """数据统计页：全部数字由构建期快照算出，随每次更新自动重算。"""
+        """数据统计页（Batch 7）：大数字概览 + 年度趋势/平台分布蓝阶图表 + Top10 排行；全部数字由快照计算。"""
         d = self.data()
         videos, songs, posts, projects = d["videos"], d["songs"], d["posts"], d["projects"]
 
@@ -1859,68 +1895,125 @@ class Builder:
                     sum((s.get("durationSec") or 0) for s in songs)
         years = sorted({fmt_date(i.get("publishedAt"))[:4] for i in videos + songs + posts
                         if fmt_date(i.get("publishedAt"))})
+        yr = ("%s — %s" % (years[0], years[-1])) if len(years) > 1 else (years[0] if years else "")
         total_items = len(videos) + len(songs) + len(posts) + len(projects)
 
-        # 内容概览
-        cards = [("%s" % len(videos), self.t("unit.videos")),
-                 ("%s" % len(songs), self.t("unit.tracks")),
-                 ("%s" % len(d["articleLists"]), self.t("unit.collections")),
-                 ("%s" % len(projects), self.t("unit.projects")),
-                 (fmt_num(total_play), self.t("stats.totalPlay")),
-                 (fmt_num(total_cmt), self.t("stats.totalComments")),
-                 ("%.0f" % (total_sec / 3600.0), self.t("stats.hours")),
-                 ("%d" % len(years), self.t("stats.years"))]
-        overview = "".join('<div class="stat"><b>%s</b><span>%s</span></div>' % (esc(v), esc(k))
-                           for v, k in cards)
+        # 内容概览：9 格大数字（原 8 项数据全保留，并补入文章数）
+        cards = [
+            (str(len(videos)), self.t("unit.videos")),
+            (str(len(songs)), self.t("unit.tracks")),
+            (str(len(posts)), self.t("unit.articles")),
+            (str(len(d["articleLists"])), self.t("unit.collections")),
+            (str(len(projects)), self.t("unit.projects")),
+            (fmt_num(total_play), self.t("stats.totalPlay")),
+            (fmt_num(total_cmt), self.t("stats.totalComments")),
+            ("%.0f" % (total_sec / 3600.0), self.t("stats.hours")),
+            (str(len(years)), self.t("stats.years")),
+        ]
+        cells = "".join(
+            '<div class="stat-cell"><span class="stat-idx num" aria-hidden="true">%02d</span>'
+            '<b class="stat-big num">%s</b><span class="stat-label">%s</span></div>'
+            % (i + 1, esc(v), esc(k)) for i, (v, k) in enumerate(cards))
 
-        # 年度发布趋势（纯 CSS 条形，不用图表库）
+        # 年度发布趋势：每年按视频/歌曲/文章堆叠（蓝阶 + 萤火青，不用红色）
         per_year = {}
         for it in videos + songs + posts:
             y = fmt_date(it.get("publishedAt"))[:4]
-            if y:
-                per_year[y] = per_year.get(y, 0) + 1
-        peak = max(per_year.values()) if per_year else 1
-        bars = ""
+            if not y:
+                continue
+            row = per_year.setdefault(y, {"v": 0, "s": 0, "p": 0})
+            if it["type"] == "video":
+                row["v"] += 1
+            elif it["type"] == "audio":
+                row["s"] += 1
+            elif it["type"] == "post":
+                row["p"] += 1
+        peak = max((sum(r.values()) for r in per_year.values()), default=1) or 1
+        trend_rows = []
         for y in sorted(per_year, reverse=True):
-            n = per_year[y]
-            bars += ('<div class="bar-row"><span class="bar-year">%s</span>'
-                     '<span class="bar-track"><span class="bar-fill" style="width:%.1f%%"></span></span>'
-                     '<span class="bar-num">%d</span></div>') % (esc(y), n * 100.0 / peak, n)
+            r = per_year[y]
+            n = sum(r.values())
+            segs = []
+            for key, cls in (("v", "cseg-video"), ("s", "cseg-song"), ("p", "cseg-post")):
+                if r[key]:
+                    segs.append('<i class="cseg %s" style="width:%.2f%%"></i>' % (cls, r[key] * 100.0 / n))
+            trend_rows.append(
+                '<div class="chart-row" data-year="%s" data-total="%d" data-video="%d" data-song="%d" data-post="%d" '
+                'title="%s: %d">'
+                '<span class="chart-label num">%s</span>'
+                '<span class="chart-track"><span class="chart-bar" style="width:%.1f%%">%s</span></span>'
+                '<span class="chart-val num">%d</span></div>'
+                % (esc(y), n, r["v"], r["s"], r["p"], esc(y), n, esc(y), n * 100.0 / peak, "".join(segs), n))
 
-        # 分类排行：播放最多 / 评论最多
-        top_v = [self.mini(v, i + 1) for i, v in enumerate(videos[:10])]
-        top_s = [self.mini(s, i + 1) for i, s in enumerate(songs[:10])]
-
-        # 平台分布
+        # 平台分布（沿用原统计口径：除专辑元数据外的全部条目）
         plats = {}
         for it in self.items:
             if (it.get("extra") or {}).get("isAlbum"):
                 continue
             plats[it["platform"]] = plats.get(it["platform"], 0) + 1
         ptot = sum(plats.values()) or 1
-        ptw = ""
-        for p, n in sorted(plats.items(), key=lambda kv: -kv[1]):
-            ptw += ('<div class="bar-row"><span class="bar-year">%s</span>'
-                    '<span class="bar-track"><span class="bar-fill alt" style="width:%.1f%%"></span></span>'
-                    '<span class="bar-num">%d</span></div>') % (esc(PLATFORM_LABEL.get(p, p)),
-                                                                n * 100.0 / ptot, n)
+        pcls = {"bilibili": "plat-bili", "netease": "plat-netease", "github": "plat-github"}
+        plat_rows = []
+        for p, n in sorted(plats.items(), key=lambda kv: (-kv[1], kv[0])):
+            plat_rows.append(
+                '<div class="chart-row plat-row" data-platform="%s" data-count="%d" title="%s: %d">'
+                '<span class="chart-label plat-name">%s</span>'
+                '<span class="chart-track"><span class="chart-bar %s" style="width:%.1f%%"></span></span>'
+                '<span class="chart-val num">%d</span></div>'
+                % (esc(p), n, esc(PLATFORM_LABEL.get(p, p)), n, esc(PLATFORM_LABEL.get(p, p)),
+                   pcls.get(p, "plat-bili"), n * 100.0 / ptot, n))
 
-        return ('<section class="section"><div class="wrap">'
-                '<div class="subsection-head"><h3>%s</h3><span class="sub">%s</span></div>'
-                '<div class="hero-stats">%s</div>'
-                '<p class="stat-note">%s</p>'
-                '<div class="subsection-head" style="margin-top:34px"><h3>%s</h3></div>%s'
-                '<div class="subsection-head" style="margin-top:34px"><h3>%s</h3></div>%s'
-                '<div class="stat-cols">'
-                '<div><div class="subsection-head"><h3>%s</h3></div><div class="mini-list">%s</div></div>'
-                '<div><div class="subsection-head"><h3>%s</h3></div><div class="mini-list">%s</div></div>'
-                "</div></div></section>"
-                ) % (esc(self.t("stats.overview")), esc("%s %d" % (self.t("stats.items"), total_items)),
-                     overview, esc(self.t("stats.note")),
-                     esc(self.t("stats.trend")), bars,
-                     esc(self.t("stats.platforms")), ptw,
-                     esc(self.t("stats.topVideos")), "".join(top_v),
-                     esc(self.t("stats.topSongs")), "".join(top_s))
+        # Top10 排行：沿用 mini()（保留 [data-play] 点击播放钩子）
+        top_v = "".join(self.mini(v, i + 1) for i, v in enumerate(videos[:10]))
+        top_s = "".join(self.mini(s, i + 1) for i, s in enumerate(songs[:10]))
+
+        return (
+            '<section class="section stats-sec" id="stats"><div class="wrap">'
+            '<a class="crumb stats-crumb" href="%s">← %s</a>'
+            '<header class="stats-head rise">'
+            '<div class="stats-head-top"><span class="eyebrow">DATA</span>'
+            '<span class="stats-years num">%s</span></div>'
+            '<h1 class="stats-title">%s</h1>'
+            '<p class="stats-tagline">%s</p>'
+            '</header>'
+            '<div class="stats-block stats-overview-block">'
+            '<div class="ed-subhead"><span class="eyebrow">OVERVIEW</span><h2>%s</h2>'
+            '<span class="sub">%s %d</span></div>'
+            '<div class="stats-grid">%s</div>'
+            '<p class="stats-note">%s</p></div>'
+            '<div class="stats-charts">'
+            '<div class="stats-block stats-trend-block">'
+            '<div class="ed-subhead"><span class="eyebrow">TIMELINE</span><h2>%s</h2>'
+            '<span class="sub">%s</span></div>'
+            '<div class="chart-legend"><span><i class="lg lg-video"></i>%s</span>'
+            '<span><i class="lg lg-song"></i>%s</span><span><i class="lg lg-post"></i>%s</span></div>'
+            '<div class="chart-list">%s</div></div>'
+            '<div class="stats-block stats-platform-block">'
+            '<div class="ed-subhead"><span class="eyebrow">SOURCES</span><h2>%s</h2>'
+            '<span class="sub">%s %d</span></div>'
+            '<div class="chart-list">%s</div></div>'
+            '</div>'
+            '<div class="stats-top">'
+            '<div class="stats-top-col">'
+            '<div class="ed-subhead"><span class="eyebrow">RANKING 01</span><h2>%s</h2>'
+            '<span class="sub">TOP 10</span></div>'
+            '<div class="mini-list stats-rank">%s</div></div>'
+            '<div class="stats-top-col">'
+            '<div class="ed-subhead"><span class="eyebrow">RANKING 02</span><h2>%s</h2>'
+            '<span class="sub">TOP 10</span></div>'
+            '<div class="mini-list stats-rank">%s</div></div>'
+            '</div>'
+            '</div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(yr), esc(self.t("stats.title")),
+             esc(self.t("stats.sub")),
+             esc(self.t("stats.overview")), esc(self.t("stats.items")), total_items, cells,
+             esc(self.t("stats.note")),
+             esc(self.t("stats.trend")), esc("%s — %s" % (min(per_year) if per_year else "", max(per_year) if per_year else "")),
+             esc(self.t("nav.videos")), esc(self.t("nav.music")), esc(self.t("nav.articles")),
+             "".join(trend_rows),
+             esc(self.t("stats.platforms")), esc(self.t("stats.items")), ptot, "".join(plat_rows),
+             esc(self.t("stats.topVideos")), top_v,
+             esc(self.t("stats.topSongs")), top_s)
 
     # ---------- 搜索索引 ----------
     def search_index(self):
@@ -2013,7 +2106,7 @@ class Builder:
             else:
                 body = "".join(self.page_body(page))
                 title = "%s · %s" % (self.t("nav.%s" % page), self.t("site.name"))
-            if page not in ("music", "videos", "articles", "projects"):
+            if page not in ("music", "videos", "articles", "projects", "stats", "about"):
                 body = self.page_head(page) + body
             p = os.path.join(self.out_dir(), page + ".html")
             with open(p, "w", encoding="utf-8") as f:

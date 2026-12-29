@@ -2595,3 +2595,448 @@
 @media (prefers-reduced-motion: reduce) {
   .jcard, .jcard-cover img, .post-row, .post-cover img, .post-arrow, .prow, .prow-icon, .prow-link { transition: none !important; }
 }
+
+/* ==========================================================================
+   统计页（Batch 7）：大数字概览 + 年度趋势/平台分布蓝阶图表 + Top10 排行
+   全部数字由构建期快照计算；图表使用原站蓝阶 + 萤火青，不用朱红/暖色。
+   ========================================================================== */
+.stats-page .wrap,
+.about-page .wrap {
+  max-width: 1280px;
+  padding-left: clamp(16px, 4vw, 56px);
+  padding-right: clamp(16px, 4vw, 56px);
+}
+.stats-page .stats-sec,
+.about-page .about-sec { padding: 26px 0 8px; }
+.stats-crumb,
+.about-crumb {
+  margin: 0 0 18px;
+  font-family: var(--font-cjk);
+  font-size: 12.5px;
+  color: var(--c-ink-soft);
+}
+.stats-crumb:hover,
+.about-crumb:hover { color: var(--c-accent-2); }
+
+.stats-head,
+.about-head { padding-bottom: 20px; border-bottom: 1px solid var(--c-line); }
+.stats-head-top,
+.about-hero-top { display: flex; align-items: center; gap: 14px; }
+.stats-years {
+  margin-left: auto;
+  font-family: var(--font-num);
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--c-ink-faint);
+}
+.stats-title,
+.about-title {
+  margin: 10px 0 6px;
+  font-family: var(--font-cjk);
+  font-weight: 400;
+  font-size: clamp(2rem, 3.8vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: .08em;
+  color: var(--c-ink);
+}
+.stats-tagline {
+  margin: 0;
+  max-width: 52ch;
+  font-family: var(--font-cjk);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--c-ink-3);
+}
+.stats-page .ed-subhead,
+.about-page .ed-subhead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin: 30px 0 14px;
+}
+.stats-page .ed-subhead h2,
+.about-page .ed-subhead h2 {
+  margin: 0;
+  font-family: var(--font-cjk);
+  font-weight: 400;
+  font-size: 1.22rem;
+  letter-spacing: .08em;
+  color: var(--c-ink);
+}
+.stats-page .ed-subhead .sub,
+.about-page .ed-subhead .sub {
+  font-family: var(--font-num), var(--font-cjk);
+  font-size: 11px;
+  color: var(--c-ink-faint);
+}
+
+/* ---------- 概览九宫格 ---------- */
+.stats-overview-block { margin-top: 22px; }
+.stats-overview-block .ed-subhead { margin-top: 0; }
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--c-line);
+  border-left: 1px solid var(--c-line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .52);
+}
+.stat-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px 18px 16px;
+  border-right: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line);
+}
+.stat-idx {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--c-ink-faint);
+}
+.stat-big {
+  font-family: var(--font-num), var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: .01em;
+  color: var(--c-ink);
+}
+.stat-label { font-family: var(--font-cjk); font-size: 11.5px; letter-spacing: .06em; color: var(--c-ink-soft); }
+.stats-note { margin: 10px 0 0; font-family: var(--font-cjk); font-size: 10.5px; color: var(--c-ink-faint); }
+
+/* ---------- 图表：年度趋势（堆叠）与平台分布 ---------- */
+.stats-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+  gap: 20px 48px;
+  align-items: start;
+}
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-family: var(--font-cjk);
+  font-size: 10.5px;
+  color: var(--c-ink-soft);
+}
+.chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.lg { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.lg-video { background: var(--c-accent); }
+.lg-song { background: var(--c-firefly); }
+.lg-post { background: var(--blue-400); }
+.chart-list { display: flex; flex-direction: column; border-top: 1px solid var(--c-line); padding-top: 8px; }
+.chart-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+}
+.chart-label {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: var(--c-ink-2);
+  text-align: left;
+}
+.chart-track {
+  position: relative;
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--c-bg-3);
+  overflow: hidden;
+}
+.chart-bar {
+  display: flex;
+  height: 100%;
+  min-width: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--c-accent);
+  transition: width .6s var(--ease);
+}
+.chart-bar .cseg { display: block; height: 100%; }
+.cseg-video { background: var(--c-accent); }
+.cseg-song { background: var(--c-firefly); }
+.cseg-post { background: var(--blue-400); }
+.chart-bar.plat-bili { background: var(--c-accent); }
+.chart-bar.plat-netease { background: var(--c-firefly); }
+.chart-bar.plat-github { background: #1a5276; }
+.chart-val {
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-ink);
+  text-align: right;
+}
+.plat-name { font-family: var(--font-cjk); font-size: 11.5px; line-height: 1.25; color: var(--c-ink-3); white-space: nowrap; }
+.stats-platform-block .chart-row { grid-template-columns: 84px minmax(0, 1fr) 40px; }
+
+/* ---------- Top10 排行 ---------- */
+.stats-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; margin-top: 8px; }
+.stats-top-col { min-width: 0; }
+.stats-page .mini-list.stats-rank { display: flex; flex-direction: column; border-top: 1px solid var(--c-line); }
+.stats-rank .mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) var(--ease);
+}
+.stats-rank .mini:hover { background: rgba(255, 255, 255, .72); }
+.stats-rank .mini:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(41, 128, 185, .5); border-radius: 6px; }
+.stats-rank .mini-thumb {
+  width: 54px;
+  height: 54px;
+  aspect-ratio: auto;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--c-bg-3);
+  box-shadow: 0 3px 10px rgba(26, 82, 118, .12);
+}
+.stats-rank .mini-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stats-rank .mini-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.stats-rank .mini-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-cjk);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.stats-rank .mini-rank,
+.stats-rank .mini-rank.r2,
+.stats-rank .mini-rank.r3 {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: var(--c-accent);
+}
+.stats-rank .mini-meta { font-family: var(--font-num), var(--font-cjk); font-size: 11px; color: var(--c-ink-faint); }
+
+/* ==========================================================================
+   关于页（Batch 7）：陈述式首屏 + 蓝印署名 + 平台目录行 + 数据概览
+   ========================================================================== */
+.about-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(22px, 4vw, 56px);
+  align-items: end;
+  padding: 4px 0 28px;
+  border-bottom: 1px solid var(--c-line);
+}
+.about-kicker {
+  font-family: var(--font-num), var(--font-cjk);
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--c-ink-faint);
+}
+.about-title { margin-top: 8px; }
+.about-statement {
+  margin: 14px 0 0;
+  max-width: 48ch;
+  font-family: var(--font-cjk);
+  font-size: clamp(1.15rem, 2.1vw, 1.62rem);
+  line-height: 1.9;
+  letter-spacing: .015em;
+  color: var(--c-ink-2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.about-desc {
+  margin: 16px 0 0;
+  max-width: 52ch;
+  font-family: var(--font-cjk);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--c-ink-soft);
+}
+.about-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  text-align: center;
+}
+.about-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, var(--c-accent), var(--c-accent-2) 72%);
+  color: #ffffff;
+  font-family: var(--font-cjk);
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: .16em;
+  writing-mode: vertical-rl;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 10px 22px rgba(41, 128, 185, .28);
+}
+.about-sign-name { font-family: var(--font-cjk); font-size: 13px; letter-spacing: .08em; color: var(--c-ink); }
+.about-sign-handles {
+  max-width: 20ch;
+  font-family: var(--font-num), var(--font-cjk);
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--c-ink-faint);
+  overflow-wrap: anywhere;
+}
+.about-section .ed-subhead:first-child { margin-top: 26px; }
+.plat-list { display: flex; flex-direction: column; gap: 10px; }
+.plat-row {
+  display: grid;
+  grid-template-columns: 40px 48px minmax(0, 1fr) auto 34px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--c-line-soft);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .82);
+  text-decoration: none;
+  color: var(--c-ink);
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+              box-shadow var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.plat-row:hover { transform: translateY(-2px); border-color: var(--c-accent); box-shadow: var(--shadow-1); background: var(--c-surface); }
+.plat-row:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px rgba(41, 128, 185, .5); }
+.plat-no { font-family: var(--font-serif); font-size: 24px; line-height: 1; letter-spacing: .02em; color: var(--c-ink-faint); text-align: center; }
+.plat-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--c-line);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--c-bg-3);
+  color: var(--c-accent-2);
+  flex: none;
+}
+.plat-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.plat-avatar svg { width: 18px; height: 18px; }
+.plat-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.plat-name { font-family: var(--font-cjk); font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--c-ink); }
+.plat-handle { font-family: var(--font-num), var(--font-cjk); font-size: 11px; line-height: 1.5; color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.plat-metric { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; white-space: nowrap; }
+.plat-metric b { font-family: var(--font-num); font-size: 19px; font-weight: 500; line-height: 1.2; color: var(--c-accent-deep); }
+.plat-metric span { font-family: var(--font-cjk); font-size: 10.5px; color: var(--c-ink-soft); }
+.plat-link {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--c-line);
+  border-radius: 50%;
+  color: var(--c-ink-faint);
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.plat-link svg { width: 14px; height: 14px; }
+.plat-row:hover .plat-link { background: var(--c-accent); border-color: var(--c-accent); color: #ffffff; transform: translateY(-1px); }
+.about-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 18px 0;
+  border-top: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--c-line);
+}
+.about-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 18px; border-left: 1px solid var(--c-line-soft); }
+.about-stat:first-child { border-left: 0; padding-left: 0; }
+.about-stat b {
+  font-family: var(--font-num), var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+  line-height: 1.1;
+  color: var(--c-ink);
+}
+.about-stat span { font-family: var(--font-cjk); font-size: 11.5px; letter-spacing: .04em; color: var(--c-ink-soft); }
+.about-note { margin: 10px 0 0; font-family: var(--font-cjk); font-size: 10.5px; color: var(--c-ink-faint); }
+
+/* ---------- 统计/关于响应式 ---------- */
+@media (max-width: 1000px) {
+  .stats-charts { grid-template-columns: 1fr; gap: 6px; }
+  .stats-top { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (max-width: 760px) {
+  .about-hero { grid-template-columns: 1fr; align-items: start; gap: 20px; padding-bottom: 22px; }
+  .about-sign { flex-direction: row; align-items: center; justify-self: start; text-align: left; gap: 12px; }
+  .about-sign-handles { max-width: none; }
+}
+@media (max-width: 600px) {
+  .stats-page .stats-sec,
+  .about-page .about-sec { padding-top: 16px; }
+  .stats-crumb, .about-crumb { margin-bottom: 12px; }
+  .stats-head, .about-hero { padding-bottom: 16px; }
+  .stats-title, .about-title { margin-top: 8px; font-size: 1.9rem; }
+  .stats-tagline { font-size: 12.5px; }
+  .stats-page .ed-subhead, .about-page .ed-subhead { margin: 22px 0 10px; }
+  .stats-page .ed-subhead h2, .about-page .ed-subhead h2 { font-size: 1.08rem; }
+  .stat-cell { padding: 14px 11px 12px; }
+  .stat-big { font-size: clamp(1.4rem, 5.2vw, 1.8rem); }
+  .stat-label { font-size: 10.5px; letter-spacing: .02em; }
+  .stat-idx { right: 8px; top: 7px; font-size: 10px; }
+  .chart-row { grid-template-columns: 40px minmax(0, 1fr) 36px; gap: 9px; padding: 6px 0; }
+  .chart-label { font-size: 17px; }
+  .chart-track { height: 12px; }
+  .stats-platform-block .chart-row { grid-template-columns: 72px minmax(0, 1fr) 34px; }
+  .plat-name { font-size: 10.5px; }
+  .stats-rank .mini { gap: 10px; padding: 9px 2px; }
+  .stats-rank .mini-thumb { width: 46px; height: 46px; border-radius: 7px; }
+  .stats-rank .mini-title { font-size: 12.5px; }
+  .stats-rank .mini-rank, .stats-rank .mini-rank.r2, .stats-rank .mini-rank.r3 { font-size: 17px; min-width: 20px; }
+  .about-statement { margin-top: 10px; font-size: 1.08rem; line-height: 1.85; }
+  .about-desc { margin-top: 10px; font-size: 12px; }
+  .about-seal { padding: 9px 6px; font-size: 18px; }
+  .about-sign-name { font-size: 12px; }
+  .plat-list { gap: 8px; }
+  .plat-row { grid-template-columns: 26px 38px minmax(0, 1fr) auto 28px; gap: 9px; padding: 11px 10px; }
+  .plat-no { font-size: 20px; }
+  .plat-avatar { width: 36px; height: 36px; }
+  .plat-name { font-size: 13.5px; }
+  .plat-handle { font-size: 10px; }
+  .plat-metric b { font-size: 16px; }
+  .plat-metric span { font-size: 9.5px; }
+  .plat-link { width: 28px; height: 28px; }
+  .plat-link svg { width: 12px; height: 12px; }
+  .about-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; padding: 14px 0 4px; border-bottom: 0; }
+  .about-stat { padding: 0 12px; }
+  .about-stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .about-stat:nth-child(even) { border-left: 1px solid var(--c-line-soft); }
+  .about-stat:nth-child(5) { grid-column: span 2; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--c-line-soft); }
+  .about-stat b { font-size: 1.6rem; }
+  .about-stat span { font-size: 10.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-bar, .stats-rank .mini, .plat-row, .plat-link { transition: none !important; }
+}
