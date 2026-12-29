@@ -19,11 +19,11 @@
   --c-ink:          #1a2a3a;
   --c-ink-2:        #1a5276;
   --c-ink-3:        #3d5871;
-  --c-ink-soft:     #5b7f9e;
-  --c-ink-faint:    #7a99b5;
+  --c-ink-soft:     #46657e;
+  --c-ink-faint:    #4c6d88;
 
   /* ---------- 色彩：原站蓝（主点缀；原朱红位置全部改蓝系） ---------- */
-  --c-accent:       #2980b9;
+  --c-accent:       #2472a8;
   --c-accent-2:     #1d6fa5;
   --c-accent-deep:  #1a5276;
   --c-firefly:      #3fb6a8;   /* 原站萤火青，仅少量点缀（播放态/正常状态点） */
@@ -115,7 +115,7 @@
   --blue-900: #0f2f47;
   --blue-800: #1a5276;
   --blue-700: #1d6fa5;
-  --blue-600: #2980b9;
+  --blue-600: #2472a8;
   --blue-500: #3f97cf;
   --blue-400: #6fb2dc;
   --blue-300: #a3c1d9;
@@ -125,8 +125,8 @@
 
   --ink:      #1a2a3a;
   --ink-soft: #3d5871;
-  --muted:    #5b7f9e;
-  --faint:    #7a99b5;
+  --muted:    #46657e;
+  --faint:    #4c6d88;
 
   --surface:  #ffffff;
   --surface-2:#f8fbfe;

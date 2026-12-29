@@ -235,7 +235,7 @@ class ContentMixin(object):
             % (" on" if not v else "", esc(v), "true" if not v else "false", esc(label)) for v, label in types)
         return (
             '<div class="search-pop" id="search-pop" role="dialog" aria-modal="true" '
-            'aria-label="%(title)s" aria-hidden="true" data-index="%(index)s">'
+            'aria-label="%(title)s" aria-hidden="true" inert data-index="%(index)s">'
             '<div class="search-pop-backdrop" data-sp-close></div>'
             '<div class="search-pop-panel">'
             '<div class="sp-head">'

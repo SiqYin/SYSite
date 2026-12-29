@@ -394,6 +394,7 @@
     if (!p) return;
     bgmLastFocus = document.activeElement;
     p.classList.add("open");
+    p.removeAttribute("inert");
     p.setAttribute("aria-hidden", "false");
     var dim = document.getElementById("bgm-dim");
     if (dim) dim.classList.add("open");
@@ -407,6 +408,7 @@
     if (!p || !p.classList.contains("open")) return;
     p.classList.remove("open");
     p.setAttribute("aria-hidden", "true");
+    p.setAttribute("inert", "");
     var dim = document.getElementById("bgm-dim");
     if (dim) dim.classList.remove("open");
     syncOvLock();
@@ -671,10 +673,6 @@
     // 构建标识：出问题时先确认浏览器跑的是哪一版（缓存排查）
     try {
       document.documentElement.setAttribute("data-build", window.SYS_BUILD || "?");
-      if (window.console && console.log) {
-        console.log("[雪萤小驿] build=" + (window.SYS_BUILD || "?") +
-                    " · 自建播放器=" + (PLAYER_CFG.ownAudio !== false ? "on" : "off"));
-      }
     } catch (e) {}
     try { initBgm(); } catch (e) {}
     bindReveal();

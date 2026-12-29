@@ -142,10 +142,12 @@
 .music-now-bar span {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 0;
+  width: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--c-accent), var(--c-firefly));
-  transition: width .25s linear;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .25s linear;
 }
 .music-facts {
   display: flex;
@@ -303,9 +305,9 @@
   text-align: center;
 }
 .track-eq { display: none; align-items: flex-end; gap: 2px; height: 14px; }
-.track-eq i { display: block; width: 2.5px; height: 6px; border-radius: 2px; background: var(--c-accent); }
-.track-eq i:nth-child(2) { height: 11px; }
-.track-eq i:nth-child(3) { height: 8px; }
+.track-eq i { display: block; width: 2.5px; height: 14px; border-radius: 2px; background: var(--c-accent); transform: scaleY(.43); transform-origin: center bottom; }
+.track-eq i:nth-child(2) { transform: scaleY(.79); }
+.track-eq i:nth-child(3) { transform: scaleY(.57); }
 .track-cover {
   position: relative;
   width: 52px;
@@ -374,7 +376,7 @@
 .track-row.is-playing .track-eq i { animation: eqBar .85s ease-in-out infinite alternate; }
 .track-row.is-playing .track-eq i:nth-child(2) { animation-delay: .18s; }
 .track-row.is-playing .track-eq i:nth-child(3) { animation-delay: .34s; }
-@keyframes eqBar { from { height: 4px; } to { height: 14px; } }
+@keyframes eqBar { from { transform: scaleY(.29); } to { transform: scaleY(1); } }
 
 /* 按年视图：年份分隔条（applyView 插入的 .year-mark） */
 .track-list.timeline .year-mark { display: flex; align-items: center; gap: 14px; padding: 18px 8px 6px; }
@@ -719,7 +721,7 @@
   z-index: 3;
   padding: 1px 7px 2px;
   border-radius: 6px;
-  background: rgba(8, 26, 42, .55);
+  background: rgba(8, 26, 42, .72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   color: #ffffff;
@@ -769,7 +771,7 @@
   z-index: 3;
   padding: 1px 7px;
   border-radius: 6px;
-  background: rgba(8, 26, 42, .68);
+  background: rgba(8, 26, 42, .82);
   color: #ffffff;
   font-family: var(--font-num);
   font-size: 10.5px;

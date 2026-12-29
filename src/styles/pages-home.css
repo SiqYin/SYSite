@@ -175,7 +175,7 @@
 .hero-ed-line {
   position: absolute;
   width: 94%;
-  max-width: 560px;
+  max-width: 500px;
   height: auto;
   z-index: 0;
   opacity: .17;
@@ -283,12 +283,11 @@
   border-bottom: 1px solid var(--c-line);
   color: var(--c-ink);
   text-decoration: none;
-  transition: background var(--dur-fast) var(--ease), padding var(--dur-mid) var(--ease), color var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-mid) var(--ease), color var(--dur-fast) var(--ease);
 }
 .choice-row:hover {
   background: rgba(255, 255, 255, .72);
-  padding-left: 14px;
-  padding-right: 10px;
+  transform: translateX(8px);
   color: var(--c-ink);
 }
 .choice-no {
@@ -584,12 +583,15 @@
 }
 .folio-slide-tag {
   position: absolute;
-  left: 16px;
-  bottom: 13px;
+  left: 12px;
+  bottom: 11px;
   z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 26, 42, .72);
   color: #ffffff;
   font-family: var(--font-cjk);
   font-size: 11px;
@@ -684,8 +686,9 @@
   background: var(--c-accent);
   z-index: 0;
   pointer-events: none;
-  transition: transform var(--dur-mid) var(--ease), width var(--dur-mid) var(--ease);
-  will-change: transform, width;
+  transform-origin: left center;
+  transition: transform var(--dur-mid) var(--ease);
+  will-change: transform;
 }
 .folio-tab {
   position: relative;
@@ -875,8 +878,8 @@
   font-family: var(--font-num), var(--font-cjk);
 }
 .home-page .card-cover .dur {
-  background: rgba(26, 82, 118, .74);
-  color: var(--c-bg-2);
+  background: rgba(15, 47, 71, .86);
+  color: #ffffff;
   border-radius: 999px;
 }
 .home-page .year-mark .ym-num { font-family: var(--font-serif); color: var(--c-accent); }
@@ -899,14 +902,12 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  transition: background var(--dur-fast) var(--ease), padding var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 .home-page .repo-card:hover {
-  transform: none;
+  transform: translateX(6px);
   background: rgba(255, 255, 255, .66);
   box-shadow: none;
-  padding-left: 10px;
-  padding-right: 8px;
 }
 .home-page .rname {
   padding-right: 92px;
@@ -1006,12 +1007,11 @@
   border-radius: 0;
   background: transparent;
   color: var(--c-ink);
-  transition: background var(--dur-fast) var(--ease), padding var(--dur-fast) var(--ease);
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 .home-page .post:hover {
   background: rgba(255, 255, 255, .66);
-  padding-left: 10px;
-  padding-right: 8px;
+  transform: translateX(6px);
   color: var(--c-ink);
 }
 .home-page .post .ptxt {

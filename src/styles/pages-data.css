@@ -168,7 +168,6 @@
   border-radius: 999px;
   overflow: hidden;
   background: var(--c-accent);
-  transition: width .6s var(--ease);
 }
 .chart-bar .cseg { display: block; height: 100%; }
 .cseg-video { background: var(--c-accent); }
@@ -240,8 +239,11 @@
   font-size: 20px;
   line-height: 1;
   letter-spacing: .02em;
+  background: transparent;
   color: var(--c-accent);
 }
+.stats-rank .mini-rank.r2,
+.stats-rank .mini-rank.r3 { background: transparent; color: var(--c-ink-soft); }
 .stats-rank .mini-meta { font-family: var(--font-num), var(--font-cjk); font-size: 11px; color: var(--c-ink-faint); }
 
 /* ==========================================================================

@@ -303,10 +303,21 @@
     if (!pill) return;
     if (!active || !active.offsetWidth) { host.classList.remove("has-bubble"); return; }
     var snap = instant || reducedMotion();
+    var nw = active.offsetWidth, oldW = pill._w || nw;
     if (snap) pill.style.transition = "none";
-    pill.style.width = active.offsetWidth + "px";
+    pill.style.width = nw + "px";
     pill.style.height = active.offsetHeight + "px";
-    pill.style.transform = "translate(" + active.offsetLeft + "px," + active.offsetTop + "px)";
+    var base = "translate(" + active.offsetLeft + "px," + active.offsetTop + "px)";
+    if (!snap && oldW && oldW !== nw) {
+      pill.style.transition = "none";
+      pill.style.transform = base + " scaleX(" + (oldW / nw) + ")";
+      void pill.offsetWidth;
+      pill.style.transition = "";
+      pill.style.transform = base + " scaleX(1)";
+    } else {
+      pill.style.transform = base;
+    }
+    pill._w = nw;
     host.classList.add("has-bubble");
     if (snap) requestAnimationFrame(function () { pill.style.transition = ""; });
   }

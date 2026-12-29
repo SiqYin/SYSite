@@ -138,7 +138,7 @@ class MusicMixin(object):
         brand = esc(self.t("site.name"))
         return (
             '<!-- 底部 Dock 播放器：点击音频后从下方滑入；移动端两行紧凑；展开进入聆听室。 -->\n'
-            '<aside class="dock" id="dock" role="region" aria-label="%(player_label)s" aria-hidden="true">\n'
+            '<aside class="dock" id="dock" role="region" aria-label="%(player_label)s" aria-hidden="true" inert>\n'
             '  <div class="dock-problem" id="dk-problem" hidden></div>\n'
             '  <div class="dock-in">\n'
             '    <button class="dock-info" id="dk-open" type="button" aria-label="%(open_room)s" title="%(open_room)s">\n'
@@ -172,7 +172,7 @@ class MusicMixin(object):
             '  </div>\n'
             '</aside>\n\n'
             '<!-- 全屏聆听室：模糊封面氛围 + 黑胶大封面 + 居中歌词 + 控制/译文/音质/分享。 -->\n'
-            '<div class="room" id="room" role="dialog" aria-modal="true" aria-label="%(room_label)s" aria-hidden="true">\n'
+            '<div class="room" id="room" role="dialog" aria-modal="true" aria-label="%(room_label)s" aria-hidden="true" inert>\n'
             '  <div class="op-bubble op-room" id="op">\n'
             '    <div class="op-bg" id="op-bg"></div><div class="op-scrim"></div>\n'
             '    <div class="room-head">\n'

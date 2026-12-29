@@ -19,7 +19,7 @@ class HomeMixin(object):
                          % (esc(github["url"]), esc(self.t("hero.github"))))
         year_now = time.strftime("%Y")
         srcset = ", ".join("%sassets/hero/xueying-final-%d.webp %dw" % (self.prefix, n, n)
-                           for n in (768, 1024, 1536, 2048))
+                           for n in (512, 768, 1024, 1536, 2048))
         return ('<section class="hero-ed" id="top">'
                 '<div class="wrap hero-ed-grid">'
                 '<div class="hero-ed-copy">'
@@ -30,7 +30,7 @@ class HomeMixin(object):
                 '<div class="hero-ed-actions">%s</div>'
                 '</div>'
                 '<div class="hero-ed-art">'
-                '<img class="hero-ed-line" src="%sassets/hero/xueying-lineart-1024.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">'
+                '<img class="hero-ed-line" src="%sassets/hero/xueying-lineart-512.webp" srcset="%sassets/hero/xueying-lineart-512.webp 512w, %sassets/hero/xueying-lineart-1024.webp 1024w" sizes="(max-width: 600px) 86vw, (max-width: 900px) 76vw, 500px" width="1024" height="1024" alt="" aria-hidden="true" loading="lazy" decoding="async">'
                 '<img class="hero-ed-figure" src="%sassets/hero/xueying-final-1024.webp" srcset="%s" '
                 'sizes="(max-width: 900px) 84vw, (max-width: 1280px) 44vw, 560px" width="1024" height="1024" '
                 'alt="%s" fetchpriority="high" decoding="async">'
@@ -39,7 +39,8 @@ class HomeMixin(object):
                 '</div>'
                 '</div></section>'
                 ) % (year_now, esc(name), esc(self.t("site.tagline")), esc(bio), "".join(links),
-                     self.prefix, self.prefix, esc(srcset), esc(self.t("home.artAlt")), year_now)
+                     self.prefix, self.prefix, self.prefix, self.prefix, esc(srcset),
+                     esc(self.t("home.artAlt")), year_now)
 
     def stats_band(self):
         """首页数字条：从简历卡移出，改为克制的数字带（粉丝/投稿/音乐/项目/总播放）。"""

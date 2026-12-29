@@ -31,15 +31,15 @@
   function loadStart() {
     if (!loadbar) return;
     loadbar.classList.add("on");
-    loadbar.firstElementChild.style.width = "18%";
-    setTimeout(function () { if (loadbar.firstElementChild) loadbar.firstElementChild.style.width = "52%"; }, 120);
+    loadbar.firstElementChild.style.transform = "scaleX(.18)";
+    setTimeout(function () { if (loadbar.firstElementChild) loadbar.firstElementChild.style.transform = "scaleX(.52)"; }, 120);
   }
   function loadEnd() {
     if (!loadbar) return;
-    loadbar.firstElementChild.style.width = "100%";
+    loadbar.firstElementChild.style.transform = "scaleX(1)";
     setTimeout(function () {
       loadbar.classList.remove("on");
-      loadbar.firstElementChild.style.width = "0";
+      loadbar.firstElementChild.style.transform = "scaleX(0)";
     }, 320);
   }
 
@@ -82,6 +82,8 @@
     mFoot.innerHTML = foot;
 
     mask.classList.add("open");
+    mask.removeAttribute("inert");
+    mask.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
     if (modal) modal.scrollTop = 0;
     var mc = mask.querySelector(".modal-close");
@@ -442,7 +444,7 @@
     pauseBgmForStation();
     var ask = document.getElementById("ask-bgm");
     if (ask) ask.classList.remove("open");
-    if (dock) { dock.classList.add("open"); dock.setAttribute("aria-hidden", "false"); }
+    if (dock) { dock.classList.add("open"); dock.removeAttribute("inert"); dock.setAttribute("aria-hidden", "false"); }
     document.body.classList.add("has-dock");
     syncLyrLineH();
     lyrUserOff = 0;
@@ -574,6 +576,7 @@
     if (!room || !stationHasTrack()) return;
     roomReturnFocus = document.activeElement;
     room.classList.add("open");
+    room.removeAttribute("inert");
     room.setAttribute("aria-hidden", "false");
     document.body.classList.add("room-open");
     try { bringToFront(room); } catch (e) {}
@@ -586,6 +589,7 @@
     if (!room || !room.classList.contains("open")) return;
     room.classList.remove("open");
     room.setAttribute("aria-hidden", "true");
+    room.setAttribute("inert", "");
     document.body.classList.remove("room-open");
     if (roomReturnFocus && roomReturnFocus.focus) {
       try { roomReturnFocus.focus({ preventScroll: true }); } catch (e) { roomReturnFocus.focus(); }
@@ -594,7 +598,7 @@
   }
   function stopStation() {
     closeRoom();
-    if (dock) { dock.classList.remove("open"); dock.setAttribute("aria-hidden", "true"); }
+    if (dock) { dock.classList.remove("open"); dock.setAttribute("aria-hidden", "true"); dock.setAttribute("inert", ""); }
     document.body.classList.remove("has-dock");
     removeFallbackNote();
     var resume = (bgmWasPlaying || bgm.pendingPlay || bgm.needsUnmute) && bgm.enabled;
@@ -663,7 +667,7 @@
     if (!bar) return;
     var a = el && el.audio;
     var r = (a && isFinite(a.duration) && a.duration > 0) ? (a.currentTime / a.duration) * 100 : 0;
-    bar.style.width = Math.max(0, Math.min(100, r)) + "%";
+    bar.style.transform = "scaleX(" + (Math.max(0, Math.min(100, r)) / 100) + ")";
   }
 
   function paintNowPlaying() {
@@ -696,7 +700,7 @@
   }
   function paintNowProgressReset() {
     var bar = document.getElementById("music-now-fill");
-    if (bar) bar.style.width = "0%";
+    if (bar) bar.style.transform = "scaleX(0)";
   }
 
   function paintTrackRows() {
@@ -1227,6 +1231,8 @@
     bgm.needsUnmute = false;
     if (!mask) return;
     mask.classList.remove("open");
+    mask.setAttribute("aria-hidden", "true");
+    mask.setAttribute("inert", "");
     if (!room || !room.classList.contains("open")) document.body.style.overflow = "";
     // 恢复 BGM 必须放在「弹窗标记已清除」之后：bgmPlayAt 看到弹窗还开着会直接让位。
     if (resume && bgm.audio) {

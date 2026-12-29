@@ -59,7 +59,7 @@ SHELL = """<!DOCTYPE html>
           <span class="lang-btn-text">%(lang_btn)s</span>
           <svg class="ic ic-line lang-caret" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
         </button>
-        <div class="lang-menu" id="lang-menu" role="menu">
+        <div class="lang-menu" id="lang-menu" role="menu" aria-hidden="true" inert>
           <span class="lang-bubble" aria-hidden="true"></span>
           %(lang_menu)s
         </div>
@@ -102,7 +102,7 @@ SHELL = """<!DOCTYPE html>
   <div class="mnav-in">%(mnav)s</div>
 </nav>
 
-<div class="mdrawer" id="mdrawer" aria-hidden="true">
+<div class="mdrawer" id="mdrawer" aria-hidden="true" inert>
   <div class="mdrawer-mask" data-mdrawer-close></div>
   <div class="mdrawer-sheet" role="dialog" aria-modal="true" aria-label="%(a11y_menu)s">
     <div class="mdrawer-head">
@@ -120,7 +120,7 @@ SHELL = """<!DOCTYPE html>
 </div>
 
 <!-- 视频详情弹窗（音频走底部 Dock 与全屏聆听室，不进这里） -->
-<div class="modal-mask" id="modal">
+<div class="modal-mask" id="modal" aria-hidden="true" inert>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="modal-head">
       <div class="modal-head-main">
@@ -143,7 +143,7 @@ SHELL = """<!DOCTYPE html>
 
 <!-- BGM 管理抽屉：右侧滑入（手机底部抽屉），支持播放单拖拽/模式/开关/进度 -->
 <div class="bgm-dim" id="bgm-dim" aria-hidden="true"></div>
-<aside class="bgm-panel" id="bgm-panel" role="dialog" aria-modal="true" aria-labelledby="bgp-title" aria-hidden="true">
+<aside class="bgm-panel" id="bgm-panel" role="dialog" aria-modal="true" aria-labelledby="bgp-title" aria-hidden="true" inert>
   <div class="bgp-head">
     <div class="bgp-head-main"><span class="eyebrow">BGM</span><span class="bgp-title" id="bgp-title">BGM</span></div>
     <button class="bgp-x" id="bgm-close" type="button" aria-label="%(a11y_close)s" title="%(a11y_close)s">
@@ -169,7 +169,7 @@ SHELL = """<!DOCTYPE html>
 </aside>
 
 <!-- 分享弹窗：明信片纸卡 + 蓝印 + 二维码 + 复制原链接 / 保存 -->
-<div class="share-modal" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="sm-title">
+<div class="share-modal" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="sm-title" aria-hidden="true" inert>
   <div class="sm-box">
     <div class="sm-head">
       <span class="sm-eyebrow eyebrow">SHARE</span>

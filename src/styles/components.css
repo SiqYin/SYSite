@@ -33,9 +33,9 @@
   opacity: 0;
   pointer-events: none;
   transform: translate(0, 0);
-  transition: transform var(--dur-mid) var(--ease), width var(--dur-mid) var(--ease),
-              height var(--dur-mid) var(--ease), opacity var(--dur-fast) linear;
-  will-change: transform, width, height;
+  transform-origin: left top;
+  transition: transform var(--dur-mid) var(--ease), opacity var(--dur-fast) linear;
+  will-change: transform;
 }
 .has-bubble > .bubble-pill { opacity: 1; }
 .filter-row.has-bubble .chip-btn.on,

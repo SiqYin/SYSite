@@ -42,12 +42,16 @@
     }
     function openMenu() {
       menu.classList.add("open");
+      menu.removeAttribute("inert");
+      menu.setAttribute("aria-hidden", "false");
       btn.setAttribute("aria-expanded", "true");
       requestAnimationFrame(function () { moveBubble(active, true); });
     }
     function closeMenu() {
       if (!menu.classList.contains("open")) return;
       menu.classList.remove("open");
+      menu.setAttribute("aria-hidden", "true");
+      menu.setAttribute("inert", "");
       btn.setAttribute("aria-expanded", "false");
     }
 
@@ -111,6 +115,7 @@
     function openDrawer() {
       prevFocus = document.activeElement;
       drawer.classList.add("open");
+      drawer.removeAttribute("inert");
       drawer.setAttribute("aria-hidden", "false");
       more.setAttribute("aria-expanded", "true");
       setLock(true);
@@ -120,6 +125,7 @@
       if (!drawer.classList.contains("open")) return;
       drawer.classList.remove("open");
       drawer.setAttribute("aria-hidden", "true");
+      drawer.setAttribute("inert", "");
       more.setAttribute("aria-expanded", "false");
       setLock(false);
       if (prevFocus && prevFocus.focus) prevFocus.focus();
@@ -178,8 +184,19 @@
     function pad(n) { return (n < 9 ? "0" : "") + (n + 1); }
     function movePill(tab) {
       if (!pill || !tab) return;
-      pill.style.width = tab.offsetWidth + "px";
-      pill.style.transform = "translateX(" + tab.offsetLeft + "px)";
+      var nw = tab.offsetWidth, oldW = pill._w || nw, tx = tab.offsetLeft;
+      if (!nw) return;
+      pill.style.width = nw + "px";
+      if (oldW !== nw) {
+        pill.style.transition = "none";
+        pill.style.transform = "translateX(" + tx + "px) scaleX(" + (oldW / nw) + ")";
+        void pill.offsetWidth;
+        pill.style.transition = "";
+        pill.style.transform = "translateX(" + tx + "px) scaleX(1)";
+      } else {
+        pill.style.transform = "translateX(" + tx + "px)";
+      }
+      pill._w = nw;
     }
     function go(n) {
       idx = (n + slides.length) % slides.length;
@@ -446,6 +463,7 @@
     SP.lastFocus = document.activeElement;
     SP.open = true;
     pop.classList.add("open");
+    pop.removeAttribute("inert");
     pop.setAttribute("aria-hidden", "false");
     document.body.classList.add("ov-lock");
     try { bringToFront(pop); } catch (e) {}
@@ -470,6 +488,7 @@
     if (!pop || (!SP.open && !pop.classList.contains("open"))) return;
     pop.classList.remove("open");
     pop.setAttribute("aria-hidden", "true");
+    pop.setAttribute("inert", "");
     SP.open = false;
     syncOvLock();
     if (SP.lastFocus && SP.lastFocus.focus) {

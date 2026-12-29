@@ -104,8 +104,22 @@ def _read(path):
         return ""
 
 
+def _strip_comments(path, text):
+    """首屏字体取字时排除 HTML/CSS/JS 注释，避免把注释里的说明文字塞进 Content 层。"""
+    low = path.lower()
+    if low.endswith(".css"):
+        return re.sub(r"/\*[\s\S]*?\*/", "", text)
+    if low.endswith(".html"):
+        return re.sub(r"<!--[\s\S]*?-->", "", text)
+    if low.endswith(".js"):
+        t = re.sub(r"/\*[\s\S]*?\*/", "", text)
+        # 只删整行 // 注释，避免误伤字符串里的 URL（https://…）
+        return re.sub(r"(?m)^\s*//[^\n]*$", "", t)
+    return text
+
+
 def collect_page_chars():
-    """首屏（所有页面）会出现的字。"""
+    """首屏（所有页面）会出现的字（忽略源码注释）。"""
     chars = set(ALWAYS)
     files = []
     for pat in ("**/*.html", "**/*.css", "**/*.js"):
@@ -118,6 +132,8 @@ def collect_page_chars():
         t = _read(p)
         if not t:
             continue
+        if p.lower().endswith((".html", ".css", ".js")):
+            t = _strip_comments(p, t)
         chars |= _visible_chars(t)
         # 模板里有写成实体的字符（&#9654; = ▶、&#9211; = ⏻ …），
         # 只看原始文本会当成 ASCII 漏掉，浏览器那边却会解码成真字符去要字形。

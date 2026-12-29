@@ -404,6 +404,8 @@
     var box = document.getElementById("share-modal");
     if (!box || !box.classList.contains("open")) return;
     box.classList.remove("open");
+    box.setAttribute("aria-hidden", "true");
+    box.setAttribute("inert", "");
     var lo = document.getElementById("share-load");
     if (lo) lo.classList.remove("on");
     syncOvLock();
@@ -448,6 +450,8 @@
     // pointerdown 补丁顶不到刚开的窗，手动置顶，保证盖过开着的播放器
     bringToFront(box);
     box.classList.add("open");
+    box.removeAttribute("inert");
+    box.setAttribute("aria-hidden", "false");
     syncOvLock();
     setTimeout(function () {
       var x = document.getElementById("share-x");

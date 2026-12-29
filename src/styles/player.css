@@ -161,8 +161,8 @@
 }
 .bgm-btn.bgm-pulse { animation: bgmPulse .6s ease 2; }
 @keyframes bgmPulse {
-  0%, 100% { transform: scale(1); color: inherit; }
-  50% { transform: scale(1.25); color: #3fb6a8; }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: .72; }
 }
 
 /* ==========================================================================
@@ -571,7 +571,7 @@ body.room-open .dock {
   line-height: 1.25;
   color: var(--lyr-row);
   cursor: pointer;
-  transition: color .3s var(--ease), font-size .3s var(--ease), opacity .3s var(--ease);
+  transition: color .3s var(--ease), opacity .3s var(--ease);
 }
 .room .lyr-line:hover { color: rgba(228, 242, 252, .78); }
 .room .lyr-line.on { color: var(--lyr-cur); font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; }
