@@ -380,6 +380,7 @@ main:focus { outline: none; }
   font-size: 10.5px;
   line-height: 1.2;
   letter-spacing: .04em;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

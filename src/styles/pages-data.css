@@ -672,6 +672,10 @@
   .sres-go { width: 30px; height: 30px; }
   .sres-go svg { width: 12px; height: 12px; }
 }
+@media (max-width: 360px) {
+  .stat-label { min-height: 2.5em; line-height: 1.25; }
+  .plat-row { min-height: 75px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sres, .sres-thumb img, .sres-go, .search-page .searchbox { transition: none !important; }
 }

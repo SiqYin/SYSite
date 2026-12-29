@@ -787,8 +787,23 @@
 .home-page .dir-btn:active { transform: scale(.95); }
 .home-page .dir-btn svg { width: 12px; height: 12px; }
 
-.home-page .filter-row { margin-bottom: 22px; gap: 6px; }
+.home-page .filter-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 22px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.home-page .filter-row::-webkit-scrollbar { display: none; }
 .home-page .filter-label {
+  flex: none;
+  white-space: nowrap;
   font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 600;
@@ -806,9 +821,10 @@
   font-size: 11.5px;
   letter-spacing: .02em;
   padding: 5px 12px;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  flex: none;
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
   text-align: left;
   line-height: 1.4;
   cursor: pointer;
