@@ -86,7 +86,7 @@ def circle_bg(draw, cx, cy, r, color):
 
 def main():
     try:
-        from PIL import Image, ImageDraw
+        from PIL import Image, ImageDraw, ImageFont
     except ImportError:
         print("  ! 未安装 Pillow，跳过分享卡片生成")
         return 0
@@ -104,11 +104,29 @@ def main():
     os.makedirs(OUTDIR, exist_ok=True)
     t0 = time.time()
     count = 0
+
+    def dashed_rect(d, x0, y0, x1, y1, color, width=2, dash=12, gap=8):
+        # 手绘虚线边框（明信片邮票框）
+        x = x0
+        while x < x1:
+            xe = min(x + dash, x1)
+            d.line((x, y0, xe, y0), fill=color, width=width)
+            d.line((x, y1, xe, y1), fill=color, width=width)
+            x += dash + gap
+        y = y0
+        while y < y1:
+            ye = min(y + dash, y1)
+            d.line((x1, y, x1, ye), fill=color, width=width)
+            d.line((x0, y, x0, ye), fill=color, width=width)
+            y += dash + gap
+
     for code, _ in LOCALES:
         zh = load(os.path.join(ROOT, "src", "i18n", "zh-CN.json"), {}) or {}
         loc = load(os.path.join(ROOT, "src", "i18n", code + ".json"), {}) or {}
         s = dict(zh)
-        s.update({k: v for k, v in loc.items() if not k.startswith("_")})
+        s.update({k: v for k, v in loc.items() if not k.startswith(("_", "admin."))})
+        brand = s.get("site.name") or owner
+        seal = (owner or "雪")[:2]
 
         for page, tk, sk in PAGES:
             title = s.get(tk) or cfg["site"]["id"]
@@ -116,35 +134,69 @@ def main():
             im = Image.new("RGB", (W, H), BG)
             d = ImageDraw.Draw(im)
 
-            # 背景装饰
-            circle_bg(d, W - 90, 80, 190, (232, 242, 250))
-            circle_bg(d, W - 200, 210, 110, (223, 238, 249))
-            d.rectangle((0, 0, 10, H), fill=BLUE)
+            # 纸白明信片卡 + 细蓝描边 + 左侧原站蓝书脊
+            d.rounded_rectangle((30, 30, W - 30, H - 30), radius=28, fill=(255, 255, 255), outline=BLUE_L, width=2)
+            d.rounded_rectangle((0, 30, 12, H - 30), radius=6, fill=BLUE)
 
-            # 站点名
-            f_name = fit(d, title, FONT_TTF, 82, W - 200)
-            d.text((88, 132), title, font=f_name, fill=DEEP)
+            # 右侧淡蓝圆环装饰（卡片内，不压字）
+            circle_bg(d, W - 150, 172, 186, (236, 245, 252))
+            circle_bg(d, W - 236, 86, 86, (225, 239, 250))
+            circle_bg(d, W - 112, 300, 34, (210, 231, 246))
 
-            # 分隔线
-            d.rounded_rectangle((90, 246, 190, 252), radius=3, fill=BLUE)
+            # 左上：蓝印 + 站名
+            d.rounded_rectangle((80, 72, 134, 126), radius=9, fill=BLUE)
+            d.rounded_rectangle((85, 77, 129, 121), radius=5, outline=(255, 255, 255), width=2)
+            f_seal1 = ImageFont.truetype(FONT_TTF, 30)
+            d.text((107, 99), seal[0], font=f_seal1, fill=(255, 255, 255), anchor="mm")
+            f_brand = fit(d, brand, FONT_TTF, 30, 360, 18)
+            d.text((150, 99), brand, font=f_brand, fill=DEEP, anchor="lm")
+            f_url = ImageFont.truetype(FONT_TTF, 20)
+            d.text((150, 132), cfg["site"]["url"].replace("https://", ""), font=f_url, fill=(122, 153, 181), anchor="lm")
 
-            # 页面名
-            f_page = fit(d, sub, FONT_TTF, 36, W - 220)
-            for i, line in enumerate(wrap(d, sub, f_page, W - 220, 2)):
-                d.text((90, 288 + i * 50), line, font=f_page, fill=(91, 127, 158))
+            # 右上：页面标签胶囊
+            tag = page.upper()
+            f_tag = ImageFont.truetype(FONT_TTF, 19)
+            tw = d.textlength(tag, font=f_tag)
+            tx1 = W - 80
+            tx0 = tx1 - tw - 34
+            d.rounded_rectangle((tx0, 74, tx1, 112), radius=19, fill=(232, 242, 250))
+            d.text(((tx0 + tx1) / 2, 93), tag, font=f_tag, fill=BLUE_D, anchor="mm")
 
-            # 底部：作者 + 站点
-            d.text((90, H - 118), owner, font=__import__("PIL.ImageFont", fromlist=["truetype"]).truetype(FONT_TTF, 34), fill=BLUE_D)
-            f_bottom = __import__("PIL.ImageFont", fromlist=["truetype"]).truetype(FONT_TTF, 26)
-            site_label = "%s · %s" % (cfg["site"]["url"].replace("https://", ""), code)
-            d.text((90, H - 70), site_label, font=f_bottom, fill=(122, 153, 181))
+            # 主标题（自动缩字号放下，最长 780px 给右侧装饰留白）
+            f_title = fit(d, title, FONT_TTF, 78, 780)
+            d.text((80, 172), title, font=f_title, fill=INK)
 
-            # 萤火点缀
-            circle_bg(d, W - 148, H - 96, 7, TEAL)
-            circle_bg(d, W - 122, H - 126, 4, BLUE)
+            # 蓝色短横线 + 萤火青小点
+            d.rounded_rectangle((82, 294, 248, 300), radius=3, fill=BLUE)
+            circle_bg(d, 264, 297, 5, TEAL)
+
+            # 副标题（最多两行）
+            f_page = fit(d, sub, FONT_TTF, 34, 760, 22)
+            for i, line in enumerate(wrap(d, sub, f_page, 760, 2)):
+                d.text((82, 330 + i * 46), line, font=f_page, fill=(91, 127, 158))
+
+            # 左下：作者 + 本地化代码
+            f_owner = ImageFont.truetype(FONT_TTF, 30)
+            d.text((82, H - 128), owner, font=f_owner, fill=BLUE_D, anchor="lm")
+            f_code = ImageFont.truetype(FONT_TTF, 21)
+            d.text((82, H - 84), "%s / %s" % (page, code), font=f_code, fill=(122, 153, 181), anchor="lm")
+
+            # 右下：明信片邮票框 + 蓝印 + POSTCARD
+            sx0, sy0, sx1, sy1 = W - 280, H - 214, W - 74, H - 66
+            dashed_rect(d, sx0, sy0, sx1, sy1, BLUE_L, width=3, dash=14, gap=9)
+            d.rounded_rectangle((sx0 + 16, sy0 + 18, sx0 + 62, sy0 + 82), radius=7, fill=BLUE)
+            d.rounded_rectangle((sx0 + 21, sy0 + 23, sx0 + 57, sy0 + 77), radius=4, outline=(255, 255, 255), width=2)
+            f_s2 = ImageFont.truetype(FONT_TTF, 19)
+            for i, ch in enumerate(seal[:2]):
+                d.text((sx0 + 39, sy0 + 40 + i * 22), ch, font=f_s2, fill=(255, 255, 255), anchor="mm")
+            f_pc = ImageFont.truetype(FONT_TTF, 18)
+            d.text((sx0 + 78, sy0 + 36), "POSTCARD", font=f_pc, fill=BLUE_D)
+            d.text((sx0 + 78, sy0 + 62), "雪螢ノ駅", font=f_pc, fill=(122, 153, 181))
+            f_no = ImageFont.truetype(FONT_TTF, 22)
+            d.text((sx0 + 78, sy0 + 96), "No. %02d" % (count % 7 + 1), font=f_no, fill=BLUE)
 
             out = os.path.join(OUTDIR, "%s-%s.jpg" % (code, page))
-            im.save(out, "JPEG", quality=88, optimize=True)
+            im.save(out, "JPEG", quality=90, optimize=True)
             count += 1
 
     total = sum(os.path.getsize(os.path.join(OUTDIR, f)) for f in os.listdir(OUTDIR))

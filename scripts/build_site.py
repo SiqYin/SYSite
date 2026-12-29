@@ -693,18 +693,24 @@ class Builder:
             "footer_status": "".join(status),
             "footer_share": esc(self.t("footer.share")),
             "search_label": esc(self.t("nav.search")), "bgm_label": esc(self.t("bgm.label")),
+            "bgm_prev": esc(self.t("bgm.prev")), "bgm_play": esc(self.t("bgm.play")),
+            "bgm_next": esc(self.t("bgm.next")), "bgm_mode": esc(self.t("bgm.mode")),
             "lang_label": esc(self.t("lang.label")),
             "a11y_skip": esc(self.t("a11y.skip")), "a11y_menu": esc(self.t("a11y.menu")),
             "a11y_close": esc(self.t("a11y.close")),
             "mnav": "".join(mnav), "mlang": "".join(mlang_items), "draw_links": "".join(draw_links),
             "player_shell": self.player_shell(),
+            "search_shell": self.search_shell(),
+            "seal": esc((self.cfg["site"].get("owner") or "雪螢")[:2]),
+            "search_hint": esc(self.t("search.triggerHint")),
             "body_class": ("home-page" if page == "index" else
                            ("music-page" if page == "music" else
                             ("videos-page" if page == "videos" else
                              ("articles-page" if page == "articles" else
                               ("projects-page" if page == "projects" else
                                ("stats-page" if page == "stats" else
-                                ("about-page" if page == "about" else ""))))))),
+                                ("about-page" if page == "about" else
+                                 ("search-page" if page == "search" else "")))))))),
             "i18n_json": json.dumps({self.locale: self.strings}, ensure_ascii=False,
                                     separators=(",", ":")),
         }
@@ -1775,6 +1781,38 @@ class Builder:
              esc(self.t("articles.all")), len(posts), esc(self.t("unit.articles")),
              rows, self.more_button(24, len(posts)))
 
+    def search_shell(self):
+        """全局搜索命令面板（Header 图标 / `/` / Ctrl K 触发）；结果瞬态分组、类型气泡、键盘导航。"""
+        types = [("", self.t("filter.all")), ("video", self.t("nav.videos")), ("audio", self.t("nav.music")),
+                 ("post", self.t("nav.articles")), ("project", self.t("nav.projects"))]
+        chips = "".join(
+            '<button class="seg-btn%s" type="button" data-sp-type="%s" aria-pressed="%s">%s</button>'
+            % (" on" if not v else "", esc(v), "true" if not v else "false", esc(label)) for v, label in types)
+        return (
+            '<div class="search-pop" id="search-pop" role="dialog" aria-modal="true" '
+            'aria-label="%(title)s" aria-hidden="true" data-index="%(index)s">'
+            '<div class="search-pop-backdrop" data-sp-close></div>'
+            '<div class="search-pop-panel">'
+            '<div class="sp-head">'
+            '<span class="sp-ico" aria-hidden="true"><svg class="ic ic-line" viewBox="0 0 24 24">'
+            '<use href="#i-search"></use></svg></span>'
+            '<input class="sp-input" id="sp-input" type="search" autocomplete="off" spellcheck="false" '
+            'placeholder="%(ph)s" aria-label="%(title)s">'
+            '<button class="sp-close" type="button" data-sp-close aria-label="%(close)s" title="%(close)s">'
+            '<svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg></button>'
+            '</div>'
+            '<div class="sp-types seg" role="group" aria-label="%(typelabel)s">%(chips)s</div>'
+            '<div class="sp-body"><p class="sp-state" id="sp-state" aria-live="polite"></p>'
+            '<div class="sp-results" id="sp-results" role="listbox"></div></div>'
+            '<div class="sp-foot"><span>%(updown)s</span><span>%(enter)s</span><span>%(esc)s</span></div>'
+            '</div></div>'
+        ) % {
+            "title": esc(self.t("search.title")), "index": esc(self.prefix + "assets/search-index." + self.locale + ".json"),
+            "ph": esc(self.t("search.placeholder")), "close": esc(self.t("a11y.close")),
+            "typelabel": esc(self.t("filter.type")), "chips": chips,
+            "updown": esc(self.t("search.upDown")), "enter": esc(self.t("search.enter")), "esc": esc(self.t("search.esc")),
+        }
+
     def page_body(self, page):
         d = self.data()
         if page == "videos":
@@ -1864,25 +1902,45 @@ class Builder:
              esc(self.t("about.overview")), stats, esc(self.t("hero.note")))
 
     def search_body(self):
+        """独立搜索页（Batch 8）：统一版式 + 类型/年份气泡筛选 + 结果列表（视频/音频走播放体系）。"""
         d = self.data()
         years = sorted({fmt_date(i.get("publishedAt"))[:4] for i in self.items
                         if fmt_date(i.get("publishedAt"))[:4]}, reverse=True)
         types = [("", self.t("search.allTypes")), ("video", self.t("nav.videos")),
                  ("audio", self.t("nav.music")), ("post", self.t("nav.articles")),
                  ("project", self.t("nav.projects"))]
-        chips = "".join('<button class="chip-btn%s" data-value="%s">%s</button>'
-                        % (" on" if not v else "", esc(v), esc(label)) for v, label in types)
-        ychips = '<button class="chip-btn on" data-value="">%s</button>' % esc(self.t("search.allYears"))
-        ychips += "".join('<button class="chip-btn" data-value="%s">%s</button>' % (y, y) for y in years)
-        return ('<section class="section"><div class="wrap" id="search-page" data-index="%sassets/search-index.%s.json">'
-                '<div class="searchbar"><input class="search-input" id="q" type="search" '
-                'autocomplete="off" placeholder="%s"></div>'
-                '<div class="filter-row" data-filter="type">%s</div>'
-                '<div class="filter-row" data-filter="year">%s</div>'
-                '<p class="search-note" id="search-note">%s</p>'
-                '<div class="grid videos" id="search-results"></div></div></section>'
-                ) % (esc(self.prefix), esc(self.locale), esc(self.t("search.placeholder")),
-                     chips, ychips, esc(self.t("search.hint")))
+        tchips = "".join('<button class="chip-btn%s" type="button" data-value="%s" aria-pressed="%s">%s</button>'
+                         % (" on" if not v else "", esc(v), "true" if not v else "false", esc(label))
+                         for v, label in types)
+        ychips = '<button class="chip-btn on" type="button" data-value="" aria-pressed="true">%s</button>' % esc(self.t("search.allYears"))
+        ychips += "".join('<button class="chip-btn" type="button" data-value="%s" aria-pressed="false">%s</button>'
+                          % (esc(y), esc(y)) for y in years)
+        return (
+            '<section class="section search-sec" id="search"><div class="wrap">'
+            '<a class="crumb search-crumb" href="%s">← %s</a>'
+            '<header class="search-head rise">'
+            '<div class="search-head-top"><span class="eyebrow">SEARCH</span>'
+            '<span class="search-kbd-hint">/ · Ctrl K</span></div>'
+            '<h1 class="search-title">%s</h1>'
+            '<p class="search-tagline">%s</p>'
+            '</header>'
+            '<div class="search-page" id="search-page" data-index="%sassets/search-index.%s.json">'
+            '<label class="searchbox">'
+            '<span class="searchbox-ico" aria-hidden="true"><svg class="ic ic-line" viewBox="0 0 24 24">'
+            '<use href="#i-search"></use></svg></span>'
+            '<input class="search-input" id="q" type="search" autocomplete="off" spellcheck="false" '
+            'placeholder="%s" aria-label="%s">'
+            '</label>'
+            '<div class="search-filters">'
+            '<div class="filter-row" data-filter="type"><span class="filter-label">%s</span>%s</div>'
+            '<div class="filter-row" data-filter="year"><span class="filter-label">%s</span>%s</div>'
+            '</div>'
+            '<p class="search-note" id="search-note" aria-live="polite">%s</p>'
+            '<div class="sresults" id="search-results"></div>'
+            '</div></div></section>'
+        ) % (self.url("index"), esc(self.t("crumb.home")), esc(self.t("search.title")), esc(self.t("search.sub")),
+             esc(self.prefix), esc(self.locale), esc(self.t("search.placeholder")), esc(self.t("search.title")),
+             esc(self.t("filter.type")), tchips, esc(self.t("filter.year")), ychips, esc(self.t("search.hint")))
 
     def stats_body(self):
         """数据统计页（Batch 7）：大数字概览 + 年度趋势/平台分布蓝阶图表 + Top10 排行；全部数字由快照计算。"""
@@ -2106,7 +2164,7 @@ class Builder:
             else:
                 body = "".join(self.page_body(page))
                 title = "%s · %s" % (self.t("nav.%s" % page), self.t("site.name"))
-            if page not in ("music", "videos", "articles", "projects", "stats", "about"):
+            if page not in ("music", "videos", "articles", "projects", "stats", "about", "search"):
                 body = self.page_head(page) + body
             p = os.path.join(self.out_dir(), page + ".html")
             with open(p, "w", encoding="utf-8") as f:
@@ -2170,7 +2228,7 @@ SHELL = """<!DOCTYPE html>
     </a>
     <nav class="nav" aria-label="%(brand)s">%(nav)s</nav>
     <div class="top-actions">
-      <a class="icon-btn" href="%(search_url)s" aria-label="%(search_label)s">
+      <a class="icon-btn" id="search-btn" href="%(search_url)s" aria-label="%(search_label)s" title="%(search_hint)s">
         <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"></use></svg>
       </a>
       <button class="icon-btn bgm-btn" id="bgm-btn" type="button" title="BGM" aria-label="%(bgm_label)s">
@@ -2262,10 +2320,16 @@ SHELL = """<!DOCTYPE html>
 
 %(player_shell)s
 
-<div class="bgm-panel" id="bgm-panel" role="dialog" aria-modal="false" aria-label="BGM playlist">
+%(search_shell)s
+
+<!-- BGM 管理抽屉：右侧滑入（手机底部抽屉），支持播放单拖拽/模式/开关/进度 -->
+<div class="bgm-dim" id="bgm-dim" aria-hidden="true"></div>
+<aside class="bgm-panel" id="bgm-panel" role="dialog" aria-modal="true" aria-labelledby="bgp-title" aria-hidden="true">
   <div class="bgp-head">
-    <span class="bgp-title" id="bgp-title">BGM</span>
-    <button class="bgp-x" id="bgm-close" type="button" aria-label="close">&times;</button>
+    <div class="bgp-head-main"><span class="eyebrow">BGM</span><span class="bgp-title" id="bgp-title">BGM</span></div>
+    <button class="bgp-x" id="bgm-close" type="button" aria-label="%(a11y_close)s" title="%(a11y_close)s">
+      <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg>
+    </button>
   </div>
   <p class="bgp-hint" id="bgp-hint"></p>
   <ul class="bgm-list" id="bgm-list"></ul>
@@ -2276,29 +2340,34 @@ SHELL = """<!DOCTYPE html>
       <span class="op-knob" id="bgm-knob"></span>
     </span>
     <div class="bgp-btns">
-      <button class="op-btn" id="bgm-prev" type="button" aria-label="prev"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prev"></use></svg></button>
-      <button class="op-btn main" id="bgm-toggle" type="button" aria-label="play"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg></button>
-      <button class="op-btn" id="bgm-next" type="button" aria-label="next"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"></use></svg></button>
-      <button class="op-btn wide" id="bgm-mode" type="button" title="mode"></button>
+      <button class="op-btn" id="bgm-prev" type="button" aria-label="%(bgm_prev)s" title="%(bgm_prev)s"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prev"></use></svg></button>
+      <button class="op-btn main" id="bgm-toggle" type="button" aria-label="%(bgm_play)s" title="%(bgm_play)s"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"></use></svg></button>
+      <button class="op-btn" id="bgm-next" type="button" aria-label="%(bgm_next)s" title="%(bgm_next)s"><svg class="ic ic-fill" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"></use></svg></button>
+      <button class="op-btn wide" id="bgm-mode" type="button" title="%(bgm_mode)s"></button>
       <button class="op-btn" id="bgm-off" type="button" title="on/off"><svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"></use></svg></button>
     </div>
   </div>
-</div>
+</aside>
 
-<div class="share-modal" id="share-modal" role="dialog" aria-modal="true">
+<!-- 分享弹窗：明信片纸卡 + 蓝印 + 二维码 + 复制原链接 / 保存 -->
+<div class="share-modal" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="sm-title">
   <div class="sm-box">
     <div class="sm-head">
-      <span id="sm-title"></span>
-      <button class="sm-x" id="share-x" type="button" aria-label="close">&times;</button>
+      <span class="sm-eyebrow eyebrow">SHARE</span>
+      <span class="sm-title" id="sm-title"></span>
+      <button class="sm-x" id="share-x" type="button" aria-label="%(a11y_close)s" title="%(a11y_close)s">
+        <svg class="ic ic-line" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
     </div>
     <div class="sm-shot">
       <img id="share-img" alt="">
       <div class="sm-load" id="share-load" aria-hidden="true"><span class="sm-spin"></span></div>
     </div>
     <p class="sm-hint" id="sm-hint"></p>
-    <!-- 备用分享方式：点一下自动复制原链接（二维码扫不出来时用） -->
-    <button class="sm-link" id="share-copy" type="button"></button>
-    <a class="pill-link primary" id="share-dl" download></a>
+    <div class="sm-actions">
+      <button class="sm-link" id="share-copy" type="button"></button>
+      <a class="pill-link primary" id="share-dl" download></a>
+    </div>
   </div>
 </div>
 
@@ -2316,7 +2385,7 @@ SHELL = """<!DOCTYPE html>
 
 <div class="toast" id="toast"></div>
 
-<script>window.SYS_I18N=%(i18n_json)s;window.SYS_LOCALE="%(lang)s";window.SYS_PREFIX="%(prefix)s";window.SYS_PLAYER=%(player_cfg)s;window.SYS_BGM_WU=%(bgm_wu)s;window.SYS_BUILD="%(build_id)s";</script>
+<script>window.SYS_I18N=%(i18n_json)s;window.SYS_LOCALE="%(lang)s";window.SYS_PREFIX="%(prefix)s";window.SYS_PLAYER=%(player_cfg)s;window.SYS_BGM_WU=%(bgm_wu)s;window.SYS_BUILD="%(build_id)s";window.SYS_SEAL="%(seal)s";</script>
 <script src="%(prefix)sassets/js/app.js?v=%(asset_v)s"></script>
 </body>
 </html>

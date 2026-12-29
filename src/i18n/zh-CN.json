@@ -213,5 +213,13 @@
   "projects.link": "打开仓库",
   "articles.read": "阅读全文",
   "articles.columns": "文集栏目",
-  "articles.all": "全部文章"
+  "articles.all": "全部文章",
+  "search.loading": "正在搜索…",
+  "search.triggerHint": "站内搜索（按 / 或 Ctrl K）",
+  "search.upDown": "↑↓ 上下选择",
+  "search.enter": "回车打开",
+  "search.esc": "Esc 关闭",
+  "search.viewAll": "查看全部 {n} 条结果",
+  "filter.type": "类型",
+  "share.copyLink": "复制原链接"
 }

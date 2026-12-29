@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 6 重建后 Content 2553 字 / 594KB、Lyrics 1255 字 / 286KB、Ext 13 片约 7.0MB（覆盖 30422 码位；文集摘要/栏目与项目页新文案进入 Content，总子集体积与 Batch 5 基本持平）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 8 重建后 Content 2557 字 / 594KB、Lyrics 1255 字 / 286KB、Ext 13 片约 7.0MB（覆盖 30422 码位；搜索/分享/BGM 新文案进入 Content）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。
@@ -123,6 +123,7 @@ py -3 scripts/qa/music_audit.py --out "D:\...\截图\batchN\music" # 音乐页�
 py -3 scripts/qa/videos_audit.py --out "D:\...\截图\batchN\videos" # 视频页矩阵/系列筛选/组合计数/空态/排序 FLIP/时间轴/弹窗焦点/iframe 卸载/移动 sheet
 py -3 scripts/qa/content_audit.py --out "D:\...\截图\batchN\content" # 文集/项目矩阵 + snapshot 顺序核对 + 置顶加权 + 展开/移动端信息完整
 py -3 scripts/qa/stats_about_audit.py --out "D:\...\截图\batchN\data" # 统计/关于矩阵 + snapshot 数字核对 + Top10 播放 + 关于原文逐字核对 + 移动端
+py -3 scripts/qa/search_overlay_audit.py --out "D:\...\截图\batchN\overlay" # 搜索面板/搜索页 + 分享明信片(蓝印像素) + BGM 抽屉记忆 + OG 28 张
 ```
 
 - `check_fonts.py` 结果：UI 文案 0 缺字；旧内容中 11 个字符（蒙古文 `ᠠᠢᠣᠨᠩᠬᠭᠮᠯᠲ` 与装饰符 `❃`）不在霞鹜文楷包内，按原设计回落系统字体，非本次新增 UI。
@@ -209,6 +210,21 @@ py -3 scripts/qa/stats_about_audit.py --out "D:\...\截图\batchN\data" # 统计
   - 数据概览 `.about-stats`：5 项原数据（101 支视频 / 4 个文集 / 65 篇文章 / 43 首歌曲 / 38 个项目），细线大数字带；下方 `hero.note`；≤600px 两列 + 末项跨列。
 - **QA**：新增 `scripts/qa/stats_about_audit.py`（四语×5 宽度矩阵、九格/年度堆叠/平台/Top10 与 `snapshot.json` 计算逐项核对、Top10 视频弹窗与音频 Dock 播放+关闭卸载、关于 bio/站名/seal/平台链接/handle/指标/概览逐字核对、头像加载、hover、移动端 3 列概览与平台/概览可见性）。
 
+## 9.7 搜索命令面板 / 独立搜索页 / 分享明信片 / BGM 抽屉 / OG（Batch 8 固化）
+
+- **搜索命令面板 `#search-pop`**（`overlays.css` + `app.js`，`border-radius 18px` 纸白面板 + 蓝→青顶线）：
+  - 触发：Header `#search-btn` 普通左键 → 打开面板（修饰键点击仍走独立页）；全局 `/`（非输入态且无弹层时）；`Ctrl/Cmd+K` 切换开/关。打开：`body.ov-lock`、`bringToFront`、焦点入 `#sp-input`、`refreshBubbles(.sp-types)`；关闭（Esc / 遮罩 `[data-sp-close]` / 关闭按钮）恢复焦点与滚动。
+  - 结构：`.sp-head`（搜索图标 + `#sp-input` + `.sp-close`，隐藏原生 `::-webkit-search-cancel-button`）、`.sp-types.seg`（全部/视频/音乐/文集/项目，`data-sp-type`，复用 `.bubble-pill` 滑行）、`#sp-state`（hint/loading/empty/failed）、`#sp-results[role=listbox]`、`.sp-foot` 快捷键提示（↑↓ 上下选择 / Enter 回车打开 / Esc 关闭；不使用字体未覆盖的 `↵` 字符）。
+  - 结果：固定分组顺序 video → audio → post → project；每组最多 5 条（选定类型时 12 条），组头显示类型与总数，超出附 `.sp-more`（`search.html?q=…&type=…` 查看全部）；命中词 `<em>` 高亮；类型排序：标题命中优先 → 热度降序。键盘 ↑↓/Home/End 移动 `.sp-hit.is-active`，Enter 打开当前项；点击/Enter 视频→`#modal`（延迟懒挂载 iframe）、音频→开放 `#dock`（`isAudioItem` 从 `embed` 的 `id=` 取 songId）、文集/项目→新标签打开原链接；点击后先关闭面板再打开内容。
+  - 索引：`assets/search-index.<locale>.json` 首次打开按需 fetch（`SP.pending` 去重缓存）；失败时面板/搜索页均显示 `search.failed`。
+- **独立搜索页 `body.search-page`**：跳过通用 `page_head`，自带页头 `SEARCH` + `/ · Ctrl K` 提示 + `h1` + `search.sub`；大胶囊 `.searchbox` + `#q`；`.search-filters` 单行横向滚动类型/年份气泡（`filter.type` + `filter.year`，`.bubble-pill` 滑行）；`#search-note` 显示 `search.count` / `search.failed` / `search.loading`；结果 `.sresults > .sres`：视频/音频为 `<article class="sres sres-play" data-play data-kind data-title data-meta data-embed data-source data-source-label data-platform>`（内部 `.sres-thumb.card-cover img` 供 `payloadOf` 取封面），文集/项目为 `<a target=_blank rel=noopener>`；支持 URL `?q=&type=&year=` 预填与组合筛选；最多 60 条（Sort: 标题命中 → 热度）；空态 `.sres-empty`。
+- **分享明信片弹窗 `#share-modal`**（`overlays.css` 重做）：深蓝墨遮罩 + 纸白 `.sm-box`（圆角 20、`.sm-eyebrow` SHARE、`.sm-title`、圆形 `.sm-x`）；`.sm-shot` 包裹 1200×…画布图（视频 880×560、音频 640×980），`.sm-load` 转圈；`.sm-actions` = `#share-copy`（`share.copyLink` + 截断 URL，点击复制原链接）+ `#share-dl` 保存按钮。Canvas：浅蓝渐变底上叠**明信片纸面**（半透白圆角卡 + 蓝细边）与右上**蓝印**（原站蓝圆角印，白色内框 + `SYS_SEAL` 竖排「雪螢」，原朱红印章位置改蓝系）；共用 overlay 行为：`shareLastFocus` 入/出焦点、focus trap、Esc 优先仅关分享（视频弹窗保留）、遮罩关闭、`syncOvLock()`。
+- **BGM 管理抽屉 `#bgm-panel` + `#bgm-dim`**（`overlays.css` 重做）：桌面右侧全高抽屉（390px、左侧蓝→青竖线、圆角 20px 左侧），≤600px 底部抽屉（顶部把手条、82vh、safe-area）；`.bgp-head`（BGM eyebrow、`#bgp-title`、圆形 `#bgm-close`）、`#bgp-hint`、`#bgm-list`（`.bgm-handle` 拖拽、`.bgm-name`、`.bgm-del`，`.on` 当前项）、`.bgp-bar`（`#bgm-now`、进度 `#bgm-seek`、`#bgm-prev/#bgm-toggle/#bgm-next/#bgm-mode/#bgm-off`）；遮罩点击、Esc、关闭按钮关闭并回焦 `#bgm-btn`、focus trap、`ov-lock`。`initBgm()` **尊重 `sys-bgm-list`**（含空数组；此前固定 5 首导致删除/加入不记忆，已修正），`sys-bgm-mode` / `sys-bgm-asked` 保持。
+- **Overlay 统一**：`body.ov-lock { overflow:hidden }` 由 `syncOvLock()` 维护（分享/搜索面板/BGM 抽屉）；`trapFocus()` 选择器加入 `input/select/textarea` 并显式列表循环；Esc 优先级 share → search-pop → room → modal → bgm；`bringToFront SEL` 增 `#bgm-dim/#search-pop`；`tryAutoStart` 手势排除 `#search-pop/#bgm-dim`；`prefers-reduced-motion` 关闭新弹层过渡/动画。
+- **OG 分享图（`scripts/build_og.py` 重设计，28 张 1200×630 JPEG）**：纸白卡片 + 左侧原站蓝书脊 + 左上蓝印「雪」与站名/网址 + 右上页面标签胶囊 + 大标题（自动缩字号）+ 蓝色短横线 & 萤火青点 + 副标题最多两行 + 左下作者与 `page / code` + 右下虚线邮票框（蓝印「雪螢」+ POSTCARD + 雪螢ノ駅 + `No.`）；样式与「晴蓝 · 流泡」一致。
+- **i18n**：Batch 8 新增 8 键（共 **223 键**，四语一致）：`search.loading / triggerHint / upDown / enter / esc / viewAll`、`filter.type`、`share.copyLink`。
+- **QA**：新增 `scripts/qa/search_overlay_audit.py`（四语×5 宽度搜索页矩阵、面板 `/`/Ctrl K/Header、分组/气泡/高亮/键盘 Enter 视频与音频、Esc 回焦、遮罩、空态/失败态、焦点循环；搜索页 URL 参数与组合计数对索引一致、视频/音频点播、外链；分享尺寸/蓝印像素扫描/复制/下载/Esc 最上层/遮罩/焦点；BGM 抽屉桌面右侧/移动底部、dim/锁/焦点/Esc/遮罩/模式/播放单删除记忆刷新保持/询问气泡；减动效；OG 28 张 1200×630）。
+
 ## 10. 迁移状态（随批更新）
 
 | 批次 | 状态 | 内容 |
@@ -221,6 +237,7 @@ py -3 scripts/qa/stats_about_audit.py --out "D:\...\截图\batchN\data" # 统计
 | Batch 5 | ✅ | 视频页编辑式页头 + 系列合集 spotlight 联动筛选 + 单行气泡筛选/排序/视图；16:9 序号/合集/置顶卡片重设计；排序 FLIP、时间轴自动时间排序；纸白详情 sheet + 深墨舞台视频弹窗（懒挂载/立即卸载/焦点循环/Focus Trap/分享/外链/移动 bottom sheet）；`videos_audit.py` 27 项 0 问题 |
 | Batch 6 | ✅ | 文集页杂志目录（4 栏目卡 + 65 行：编号/日期/栏目/标题/摘要/封面/箭头，移动端单列）；项目页精选项目 2 列加权（pinOrder 0→5）+ 38 行目录（线性图标/名称/描述/语言·Star·日期/外链）；`content_audit.py` 12 项 0 问题 / 54 张 |
 | Batch 7 | ✅ | 统计页：3×3 大数字概览 + 年度堆叠趋势（蓝阶/萤火青）+ 平台分布 + Top10（保留播放钩子）；关于页：陈述式首屏 + 蓝印署名 + 平台目录行（本地头像/handle/指标/外链）+ 数据概览；原文逐字保留；`stats_about_audit.py` 16 项 0 问题 / 55 张 |
-| Batch 8+ | 待办 | 搜索命令面板/独立页、分享弹窗/OG、BGM 抽屉、弹层统一，工程拆分、审计 |
+| Batch 8 | ✅ | 搜索命令面板（`/`、Ctrl K、Header）+ 独立搜索页统一版式；分享明信片（纸卡 + 蓝印 + 二维码 + 复制）+ OG 28 张重绘；BGM 抽屉（桌面右抽屉/移动底部抽屉 + 记忆修正）；Dialog/Overlay 统一（ov-lock、焦点陷阱、Esc 优先级、遮罩）；`search_overlay_audit.py` 41 项 0 问题 / 36 张 |
+| Batch 9+ | 待办 | 工程拆分（app.js 模块化）、legacy.css 清空、可访问性/性能审计、合并 `main` 与发布 |
 
 > 后续改动设计令牌或既有视觉约定时，必须同步更新本文件与归档 `D:\项目上下文归档\2026-12-28 雪萤小驿\`。

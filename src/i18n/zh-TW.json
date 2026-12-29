@@ -213,5 +213,13 @@
   "projects.link": "開啟儲存庫",
   "articles.read": "閱讀全文",
   "articles.columns": "文集欄目",
-  "articles.all": "全部文章"
+  "articles.all": "全部文章",
+  "search.loading": "正在搜尋…",
+  "search.triggerHint": "站內搜尋（按 / 或 Ctrl K）",
+  "search.upDown": "↑↓ 上下選擇",
+  "search.enter": "輸入鍵開啟",
+  "search.esc": "Esc 關閉",
+  "search.viewAll": "檢視全部 {n} 筆結果",
+  "filter.type": "類型",
+  "share.copyLink": "複製原連結"
 }

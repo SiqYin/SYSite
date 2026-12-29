@@ -213,5 +213,13 @@
   "projects.link": "View repository",
   "articles.read": "Read article",
   "articles.columns": "Columns",
-  "articles.all": "All articles"
+  "articles.all": "All articles",
+  "search.loading": "Searching…",
+  "search.triggerHint": "Search (press / or Ctrl K)",
+  "search.upDown": "↑↓ to navigate",
+  "search.enter": "Enter to open",
+  "search.esc": "Esc to close",
+  "search.viewAll": "View all {n} results",
+  "filter.type": "Type",
+  "share.copyLink": "Copy link"
 }

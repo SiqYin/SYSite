@@ -213,5 +213,13 @@
   "projects.link": "リポジトリを開く",
   "articles.read": "記事を読む",
   "articles.columns": "連載コラム",
-  "articles.all": "全記事"
+  "articles.all": "全記事",
+  "search.loading": "検索中…",
+  "search.triggerHint": "サイト内検索（/ または Ctrl K）",
+  "search.upDown": "↑↓ で選択",
+  "search.enter": "Enter で開く",
+  "search.esc": "Esc で閉じる",
+  "search.viewAll": "全 {n} 件の結果を見る",
+  "filter.type": "種類",
+  "share.copyLink": "元のリンクをコピー"
 }
