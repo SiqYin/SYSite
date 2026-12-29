@@ -205,10 +205,10 @@
       "拿不到字体包时 build_font.py 会跳过，仓库里已提交的字体与 fonts.css 保持不变。",
       "为什么必须是这个完整字体：全量汉字（基本区 20992 + 扩展A 6592）才不会再出现「一半套了霞鹜文楷、一半没套」。"
     ],
-    "archive": ".cache/fonts/lxgw-wenkai-v1.522.zip",
-    "releaseUrl": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.522/lxgw-wenkai-v1.522.zip",
-    "preferred": "lxgw-wenkai-v1.522/LXGWWenKai-Regular.ttf",
-    "fallback": "lxgw-wenkai-v1.522/LXGWWenKai-Light.ttf",
+    "archive": ".cache/fonts/lxgw-wenkai-v1.530.zip",
+    "releaseUrl": "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/lxgw-wenkai-v1.530.zip",
+    "preferred": "lxgw-wenkai-v1.530/LXGWWenKai-Regular.ttf",
+    "fallback": "lxgw-wenkai-v1.530/LXGWWenKai-Light.ttf",
     "outputName": "lxgw-wenkai-content"
   },
   "collect": {

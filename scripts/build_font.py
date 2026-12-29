@@ -31,6 +31,7 @@
 字体包默认找 .cache/fonts/lxgw-wenkai-v1.522.zip，可用环境变量 LXGW_FONT_ARCHIVE 覆盖。
 """
 
+import argparse
 import glob
 import html
 import json
@@ -388,6 +389,10 @@ def write_fonts_css(a_file, b_file, b_cps, c_chunks):
 # ---------------------------------------------------------------- main
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--report", help="把分层字体校验报告写成 JSON（只增产物，不改字体输出）")
+    args = ap.parse_args()
+    report = {"ok": False, "layers": {}, "latin": {}}
     cfg = json.loads(_read(os.path.join(ROOT, "config", "site.json")) or "{}")
     name = (cfg.get("fonts") or {}).get("outputName") or "lxgw-wenkai-content"
     os.makedirs(SRC_FONTS, exist_ok=True)
@@ -442,11 +447,14 @@ def main():
     print("  %-8s %2d 个来源，%5d 字 -> %.0f KB（原字体 %.1f%%），%.1fs"
           % ("content", n_page + n_bgm, len(a_chars), a_size / 1024,
              a_size * 100.0 / orig, time.time() - t0))
+    report["layers"]["content"] = {"chars": len(a_chars), "bytes": a_size, "file": a_file,
+                                   "missing": len(missing)}
     if missing:
         print("           字体缺失 %d 字（回落系统字体）：%s" % (len(missing), "".join(missing[:30])))
 
     # ---------- B ----------
     b_file = None
+    miss_b = []
     if use_lyric_font and b_chars:
         b_file = name + "-lyrics.woff2"
         t0 = time.time()
@@ -455,6 +463,8 @@ def main():
         print("  %-8s %2d 个来源，%5d 字 -> %.0f KB（原字体 %.1f%%），%.1fs"
               % ("lyrics", n_lyric + n_search, len(b_chars), b_size / 1024,
                  b_size * 100.0 / orig, time.time() - t0))
+        report["layers"]["lyrics"] = {"chars": len(b_chars), "bytes": b_size, "file": b_file,
+                                     "missing": len(miss_b)}
         if miss_b:
             print("           字体缺失 %d 字：%s" % (len(miss_b), "".join(miss_b[:30])))
     else:
@@ -481,6 +491,19 @@ def main():
     css_len = write_fonts_css(a_file, b_file, b_cps, c_files)
     print("  生成 %s（%.1f KB）" % (os.path.relpath(FONTS_CSS, ROOT), css_len / 1024))
     print("  首屏只需 content 一份：%.0f KB" % (a_size / 1024))
+    # 拉丁字体（Cormorant Garamond / Manrope）随仓库提交；只核对存在性与体积
+    for fn in sorted(os.listdir(SRC_FONTS)):
+        if fn.startswith(("cormorant-", "manrope-")) and fn.endswith(".woff2"):
+            report["latin"][fn] = os.path.getsize(os.path.join(SRC_FONTS, fn))
+    report["layers"]["ext"] = {"chunks": len(c_files), "codepoints": len(c_all),
+                               "bytes": c_total, "missing": 0}
+    report["ok"] = bool(a_size and (not b_file or b_size) and c_total and report["latin"])
+    if args.report:
+        rp = args.report if os.path.isabs(args.report) else os.path.join(ROOT, args.report)
+        os.makedirs(os.path.dirname(rp), exist_ok=True)
+        with open(rp, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
+        print("  校验报告：%s" % os.path.relpath(rp, ROOT))
     return 0
 
 

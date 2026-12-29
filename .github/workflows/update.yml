@@ -86,26 +86,30 @@ jobs:
       - name: 渲染站点
         run: python scripts/build_site.py
 
-      # 字体包（霞鹜文楷 v1.522，80 MB）只在缓存未命中时下载一次；
+      # 字体包（霞鹜文楷 v1.530，80 MB）只在缓存未命中时下载一次；
       # 缺它 build_font.py 会跳过，仓库里已提交的全量分片仍然可用。
       - name: 取霞鹜文楷字体包（缓存）
         uses: actions/cache@v4
         with:
-          path: .cache/fonts/lxgw-wenkai-v1.522.zip
-          key: lxgw-wenkai-v1.522.zip
+          path: .cache/fonts/lxgw-wenkai-v1.530.zip
+          key: lxgw-wenkai-v1.530.zip
 
       - name: 下载字体包（缓存未命中时）
         run: |
-          if [ ! -s .cache/fonts/lxgw-wenkai-v1.522.zip ]; then
+          if [ ! -s .cache/fonts/lxgw-wenkai-v1.530.zip ]; then
             mkdir -p .cache/fonts
             curl -sSL --retry 3 --max-time 600 \
-              -o .cache/fonts/lxgw-wenkai-v1.522.zip \
-              https://github.com/lxgw/LxgwWenKai/releases/download/v1.522/lxgw-wenkai-v1.522.zip
+              -o .cache/fonts/lxgw-wenkai-v1.530.zip \
+              https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/lxgw-wenkai-v1.530.zip
           fi
-          ls -l .cache/fonts/lxgw-wenkai-v1.522.zip
+          ls -l .cache/fonts/lxgw-wenkai-v1.530.zip
 
       - name: 字体子集化
-        run: python scripts/build_font.py
+        run: python scripts/build_font.py --report .cache/font-report.json
+
+      # 字体子集化会重写 src/styles/fonts.css；再渲染一次把最新字体声明内联进 dist/assets/css/main.css
+      - name: 重新渲染站点（内联最新字体声明）
+        run: python scripts/build_site.py
 
       - name: 提交快照与封面（让下次构建能复用缓存、也保留内容变更历史）
         run: |
