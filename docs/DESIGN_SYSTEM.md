@@ -44,7 +44,7 @@
 - `LXGW WenKai Ext`：其余全部汉字/假名/符号，分片 `unicode-range` 按需；
 - 回退栈 `--font-cjk`。首屏 **只 preload Content 层**（`lxgw-wenkai-content.woff2?v=<hash>`），Lyrics/Ext 不预载。
 - 生成：`scripts/build_font.py`（产物 `src/assets/fonts/lxgw-wenkai-*` 与 `src/styles/fonts.css`）。改版不改三层逻辑。
-- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 11 重建后 Content **2432 字 / 569KB**（排除 HTML/CSS/JS 注释取字）、Lyrics 1315 字 / 299KB、Ext 13 片约 7.0MB（覆盖 30422 码位）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
+- Batch 2 起改用本地新版源 **霞鹜文楷 v1.530**（`D:\Wu\NetDisk Download\lxgw-wenkai-v1.530\lxgw-wenkai-v1.530`，仅取其 Regular TTF 喂给 `build_font.py`；源文件不进仓库）：Batch 11 重建后 Content **2434 字 / 569KB**（排除 HTML/CSS/JS 注释取字）、Lyrics 1314 字 / 299KB、Ext 13 片约 7.0MB（覆盖 30422 码位）；新 UI 文案已进入 Content 层，首屏仍只 preload Content。
 
 ### 3.2 拉丁：Cormorant Garamond + Manrope（本次新增，已内嵌）
 - **Cormorant Garamond**（展示衬线，400 + 400 italic，latin + latin-ext）：用于大标题英文/拼音、编号、引文、斜体副题；令牌 `--font-serif`。

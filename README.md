@@ -81,7 +81,7 @@ python scripts/build_site.py                 # 字体更新后再次渲染（内
   `#2472a8 / #1d6fa5 / #1a5276`、墨蓝文字 `#1a2a3a`、辅助 `#46657e / #4c6d88`、
   萤火青 `#3fb6a8` 少量、stale 金 `#e0a12c`；不使用暖黄纸底与朱红/红色。
 - **字体**：
-  - 霞鹜文楷 v1.530 三层（`build_font.py` 生成）：Content 首屏用字（2432 字 / 569KB，排除 HTML/CSS/JS 注释取字）→ Lyrics 歌词/检索用字（1315 字 / 299KB，按需）→ Ext 其余全部汉字 13 片（30249 码位，按需分片）；首屏只 preload Content。
+  - 霞鹜文楷 v1.530 三层（`build_font.py` 生成）：Content 首屏用字（2434 字 / 569KB，排除 HTML/CSS/JS 注释取字）→ Lyrics 歌词/检索用字（1314 字 / 299KB，按需）→ Ext 其余全部汉字 13 片（30249 码位，按需分片）；首屏只 preload Content。
   - 拉丁：Cormorant Garamond 400/italic + Manrope 可变字体（SIL OFL 1.1，许可文本随 `src/assets/fonts/`）。
 - **图标**：`src/assets/img/icons.svg` 26 个 symbol，内联注入页面并由 `<use>` 引用。
 - **样式模块**：`src/styles/{tokens,base,legacy,layout,components,pages-home,pages-media,pages-content,pages-data,overlays,player,motion,responsive}.css` + 自动生成 `fonts.css`；构建合并为单文件 `dist/assets/css/main.css`。
